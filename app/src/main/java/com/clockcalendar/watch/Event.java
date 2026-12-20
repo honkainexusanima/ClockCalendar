@@ -20,6 +20,8 @@ public class Event {
     /** 提前多少分钟提醒，-1 表示不提醒。 */
     public int reminder = 10;
     public String note = "";
+    /** 地点。 */
+    public String location = "";
     /** 来自系统日历的事件只读。 */
     public boolean system;
     /** 是否同时写入系统日历。 */
@@ -63,6 +65,7 @@ public class Event {
 
     public String subText() {
         StringBuilder sb = new StringBuilder(timeText());
+        if (location != null && !location.isEmpty()) sb.append(" · ").append(location);
         if (repeat != 0) sb.append(" · ").append(TimeU.repeatLabel(repeat));
         if (system) sb.append(" · ").append(Lang.tr("系统日历"));
         return sb.toString();
@@ -79,6 +82,7 @@ public class Event {
             o.put("repeat", repeat);
             o.put("reminder", reminder);
             o.put("note", note == null ? "" : note);
+            o.put("location", location == null ? "" : location);
             o.put("writeSystem", writeSystem);
             o.put("sysId", sysId);
             o.put("color", color);
@@ -99,6 +103,7 @@ public class Event {
         e.repeat = o.optInt("repeat", 0);
         e.reminder = o.optInt("reminder", 10);
         e.note = o.optString("note", "");
+        e.location = o.optString("location", "");
         e.writeSystem = o.optBoolean("writeSystem", false);
         e.sysId = o.optLong("sysId", 0);
         e.color = o.optInt("color", 0);

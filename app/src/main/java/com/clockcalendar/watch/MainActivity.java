@@ -66,7 +66,7 @@ public class MainActivity extends BaseActivity {
         nav = Ui.row(this);
         nav.setBackground(Ui.isLight() ? Ui.round(0xFFF7FAFD, 0, this) : Ui.round(0xFF0D141C, 0, this));
         root.addView(nav, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(52)));
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(56)));
 
         pages.add(new ClockPage(this));
         pages.add(new CalendarPage(this));
@@ -82,11 +82,11 @@ public class MainActivity extends BaseActivity {
             LinearLayout item = Ui.col(this);
             item.setGravity(Gravity.CENTER);
             item.setPadding(0, dp(3), 0, dp(2));
-            Ic ic = new Ic(this, icons[i], dp(18), Ui.SUB);
-            LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(dp(18), dp(18));
+            Ic ic = new Ic(this, icons[i], dp(20), Ui.SUB);
+            LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(dp(20), dp(20));
             ip.gravity = Gravity.CENTER_HORIZONTAL;
             item.addView(ic, ip);
-            TextView label = Ui.text(this, labels[i], 8.5f, Ui.SUB);
+            TextView label = Ui.text(this, labels[i], 9, Ui.SUB);
             label.setGravity(Gravity.CENTER);
             item.addView(label);
             item.setOnClickListener(new View.OnClickListener() {
@@ -104,11 +104,11 @@ public class MainActivity extends BaseActivity {
             LinearLayout item = Ui.col(this);
             item.setGravity(Gravity.CENTER);
             item.setPadding(0, dp(3), 0, dp(2));
-            Ic ic = new Ic(this, Ic.GEAR, dp(18), Ui.SUB);
-            LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(dp(18), dp(18));
+            Ic ic = new Ic(this, Ic.GEAR, dp(20), Ui.SUB);
+            LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(dp(20), dp(20));
             ip.gravity = Gravity.CENTER_HORIZONTAL;
             item.addView(ic, ip);
-            TextView label = Ui.text(this, Lang.tr("设置"), 8.5f, Ui.SUB);
+            TextView label = Ui.text(this, Lang.tr("设置"), 9, Ui.SUB);
             label.setGravity(Gravity.CENTER);
             item.addView(label);
             item.setOnClickListener(new View.OnClickListener() {
@@ -151,6 +151,17 @@ public class MainActivity extends BaseActivity {
                 })
                 .setNegativeButton(Lang.tr("以后"), null)
                 .show();
+    }
+
+    /** 跳到日历页并切到指定视图（0 月 / 1 议程 / 2 待办）。 */
+    public void openCalendar(int mode) {
+        switchTo(1);
+        try {
+            if (pages.size() > 1 && pages.get(1) instanceof CalendarPage) {
+                ((CalendarPage) pages.get(1)).showMode(mode);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     public void switchTo(int i) {

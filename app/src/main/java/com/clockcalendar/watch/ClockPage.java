@@ -21,6 +21,8 @@ public class ClockPage extends MainActivity.Page {
     private TextView holidayText;
     private TextView alarmValue;
     private TextView eventValue;
+    private TextView taskValue;
+    private TextView weekValue;
     private LinearLayout worldList;
     private TextView worldEmpty;
     private long lastAlarmRefresh;
@@ -101,36 +103,72 @@ public class ClockPage extends MainActivity.Page {
             }
         });
 
-        // 两个信息方块
-        LinearLayout tiles = Ui.row(host);
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+        // 四个信息方块（2×2）
+        LinearLayout tilesCol = Ui.col(host);
+        LinearLayout.LayoutParams tclp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        tlp.topMargin = Ui.dp(host, 8);
-        root.addView(tiles, tlp);
+        tclp.topMargin = Ui.dp(host, 8);
+        root.addView(tilesCol, tclp);
 
+        LinearLayout tileRow1 = Ui.row(host);
+        tilesCol.addView(tileRow1);
         LinearLayout alarmTile = Ui.tile(host, Lang.tr("下一个闹钟"), "", Ui.GOLD);
         alarmValue = (TextView) alarmTile.getChildAt(1);
-        alarmTile.setLayoutParams(new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        LinearLayout.LayoutParams atlp = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+        atlp.rightMargin = Ui.dp(host, 3);
+        alarmTile.setLayoutParams(atlp);
         alarmTile.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 host.switchTo(2);
             }
         });
-        tiles.addView(alarmTile);
+        tileRow1.addView(alarmTile);
 
         LinearLayout eventTile = Ui.tile(host, Lang.tr("今日日程"), "", Ui.ACCENT);
         eventValue = (TextView) eventTile.getChildAt(1);
         LinearLayout.LayoutParams etlp = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1);
-        etlp.leftMargin = Ui.dp(host, 6);
+        etlp.leftMargin = Ui.dp(host, 3);
         eventTile.setLayoutParams(etlp);
         eventTile.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                host.switchTo(1);
+                host.openCalendar(0);
             }
         });
-        tiles.addView(eventTile);
+        tileRow1.addView(eventTile);
+
+        LinearLayout tileRow2 = Ui.row(host);
+        LinearLayout.LayoutParams tr2 = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        tr2.topMargin = Ui.dp(host, 6);
+        tilesCol.addView(tileRow2, tr2);
+
+        LinearLayout taskTile = Ui.tile(host, Lang.tr("待办"), "", Ui.GREEN);
+        taskValue = (TextView) taskTile.getChildAt(1);
+        LinearLayout.LayoutParams ttlp = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+        ttlp.rightMargin = Ui.dp(host, 3);
+        taskTile.setLayoutParams(ttlp);
+        taskTile.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                host.openCalendar(2);
+            }
+        });
+        tileRow2.addView(taskTile);
+
+        LinearLayout weekTile = Ui.tile(host, Lang.tr("本周日程"), "", 0xFF9B86FF);
+        weekValue = (TextView) weekTile.getChildAt(1);
+        LinearLayout.LayoutParams wtlp = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+        wtlp.leftMargin = Ui.dp(host, 3);
+        weekTile.setLayoutParams(wtlp);
+        weekTile.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                host.openCalendar(1);
+            }
+        });
+        tileRow2.addView(weekTile);
 
         // 世界时钟
         LinearLayout worldCard = Ui.card(host, 10);
@@ -154,6 +192,7 @@ public class ClockPage extends MainActivity.Page {
         worldCard.addView(head);
 
         worldList = Ui.col(host);
+        addLocalRow();
         worldList.setPadding(0, Ui.dp(host, 2), 0, 0);
         worldCard.addView(worldList);
         worldEmpty = Ui.text(host, Lang.tr("暂无城市，点「添加」选择"), 9.5f, Ui.SUB);
@@ -179,10 +218,39 @@ public class ClockPage extends MainActivity.Page {
         if (digitalBox != null) digitalBox.setVisibility(digital ? View.VISIBLE : View.GONE);
     }
 
+    /** 本地时间置顶（不可删除）。 */
+    private void addLocalRow() {
+        LinearLayout row = Ui.row(host);
+        row.setPadding(0, Ui.dp(host, 5), 0, Ui.dp(host, 5));
+        Ic mark = new Ic(host, isNight("") ? Ic.MOON : Ic.SUN,
+                Ui.dp(host, 11), isNight("") ? 0xFF9B86FF : Ui.GOLD);
+        LinearLayout.LayoutParams mkp = new LinearLayout.LayoutParams(
+                Ui.dp(host, 11), Ui.dp(host, 11));
+        mkp.rightMargin = Ui.dp(host, 5);
+        row.addView(mark, mkp);
+        TextView name = Ui.bold(host, Lang.tr("本地时间"), 10, Ui.TEXT);
+        name.setLayoutParams(new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        row.addView(name);
+        TextView time = Ui.number(host, TimeU.hm(host, System.currentTimeMillis()), 11, Ui.ACCENT);
+        row.addView(time);
+        worldList.addView(row);
+    }
+
+    /** 该时区现在是否夜间（19:00–6:00）。 */
+    private boolean isNight(String tz) {
+        java.util.Calendar c = tz == null || tz.isEmpty()
+                ? java.util.Calendar.getInstance()
+                : java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone(tz));
+        int h = c.get(java.util.Calendar.HOUR_OF_DAY);
+        return h < 6 || h >= 19;
+    }
+
     private void refreshWorld() {
         if (worldList == null) return;
         List<WorldClock.Entry> list = WorldClock.list();
         worldList.removeAllViews();
+        addLocalRow();
         worldEmpty.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
         int max = Math.min(list.size(), 4);
         for (int i = 0; i < max; i++) {
@@ -193,6 +261,12 @@ public class ClockPage extends MainActivity.Page {
                 View line = Ui.divider(host);
                 worldList.addView(line);
             }
+            Ic mark = new Ic(host, isNight(e.tz) ? Ic.MOON : Ic.SUN,
+                    Ui.dp(host, 11), isNight(e.tz) ? 0xFF9B86FF : Ui.GOLD);
+            LinearLayout.LayoutParams mkp = new LinearLayout.LayoutParams(
+                    Ui.dp(host, 11), Ui.dp(host, 11));
+            mkp.rightMargin = Ui.dp(host, 5);
+            row.addView(mark, mkp);
             TextView name = Ui.text(host, Lang.tr(e.label), 10, Ui.TEXT);
             name.setLayoutParams(new LinearLayout.LayoutParams(0,
                     LinearLayout.LayoutParams.WRAP_CONTENT, 1));
@@ -224,6 +298,18 @@ public class ClockPage extends MainActivity.Page {
         long today = TimeU.startOfDay(System.currentTimeMillis());
         int n = Event.onDay(today).size();
         eventValue.setText(n == 0 ? Lang.tr("无日程") : Lang.f("%d 个日程", n));
+        if (taskValue != null) {
+            int p = Task.pendingCount();
+            int late = Task.overdueCount();
+            taskValue.setText(p == 0 ? Lang.tr("全部完成")
+                    : (late > 0 ? Lang.f("%d 项 · %d 逾期", p, late) : Lang.f("%d 项", p)));
+        }
+        if (weekValue != null) {
+            long end = today + 7 * 86400000L;
+            int w = 0;
+            for (long d = today; d < end; d += 86400000L) w += Event.onDay(d).size();
+            weekValue.setText(Lang.f("%d 个日程", w));
+        }
     }
 
     @Override void tick() {
@@ -264,7 +350,7 @@ public class ClockPage extends MainActivity.Page {
         if (worldList != null && worldList.getChildCount() > 0
                 && now - lastWorldUpdate > 20000) {
             lastWorldUpdate = now;
-            refreshWorldTimes();
+            refreshWorld();
         }
         if (now - lastAlarmRefresh > 30000) refreshAlarm();
         if (now - lastEventsRefresh > 60000) {
@@ -273,19 +359,4 @@ public class ClockPage extends MainActivity.Page {
         }
     }
 
-    private void refreshWorldTimes() {
-        List<WorldClock.Entry> list = WorldClock.list();
-        int shown = Math.min(list.size(), 4);
-        if (shown == 0 ? worldList.getChildCount() != 0 : shown * 2 - 1 != worldList.getChildCount()) {
-            refreshWorld();
-            return;
-        }
-        for (int i = 0; i < list.size() && i < 4; i++) {
-            LinearLayout row = (LinearLayout) worldList.getChildAt(i * 2);
-            if (row.getChildCount() < 3) continue;
-            WorldClock.Entry e = list.get(i);
-            String tag = e.dayTag();
-            ((TextView) row.getChildAt(2)).setText(e.timeText() + (tag.isEmpty() ? "" : " " + tag));
-        }
-    }
 }

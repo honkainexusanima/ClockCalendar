@@ -352,14 +352,14 @@ public final class Ui {
 
     public static LinearLayout page(Context c) {
         LinearLayout l = col(c);
-        l.setPadding(dp(c, 10), dp(c, 2), dp(c, 10), dp(c, 10));
+        l.setPadding(dp(c, 10), dp(c, 4), dp(c, 10), dp(c, 12));
         return l;
     }
 
     /** 大标题 + 副标题 + 右侧圆形图标按钮。 */
     public static LinearLayout header(Context c, String title, String sub, View... actions) {
         LinearLayout bar = row(c);
-        bar.setPadding(dp(c, 2), dp(c, 6), dp(c, 2), dp(c, 7));
+        bar.setPadding(dp(c, 2), dp(c, 8), dp(c, 2), dp(c, 9));
         LinearLayout texts = col(c);
         texts.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         TextView t = bold(c, title, 17, TEXT);

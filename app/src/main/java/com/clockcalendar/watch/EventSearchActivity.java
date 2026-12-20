@@ -93,7 +93,9 @@ public class EventSearchActivity extends BaseActivity {
         for (Event e : Event.all()) {
             String title = e.title == null ? "" : e.title;
             String note = e.note == null ? "" : e.note;
-            if (key.isEmpty() || title.toLowerCase().contains(key) || note.toLowerCase().contains(key)) {
+            String loc = e.location == null ? "" : e.location;
+            if (key.isEmpty() || title.toLowerCase().contains(key) || note.toLowerCase().contains(key)
+                    || loc.toLowerCase().contains(key)) {
                 all.add(e);
             }
         }

@@ -139,6 +139,16 @@ public final class TimeU {
     }
 
     /** 2026年12月 / Dec 2026。 */
+    /** ISO 周数（周一为首日），用于月历标题。 */
+    public static int weekOfYear(long ms) {
+        Calendar c = newCal();
+        c.setTimeInMillis(startOfDay(ms));
+        int doy = c.get(Calendar.DAY_OF_YEAR);
+        int isoDow = ((c.get(Calendar.DAY_OF_WEEK) + 5) % 7) + 1;
+        int week = (doy - isoDow + 10) / 7;
+        return week < 1 ? 1 : week;
+    }
+
     public static String monthTitle(int year, int month1) {
         if ("en".equals(Lang.code())) return Lang.month(month1) + " " + year;
         return year + "年" + Lang.month(month1);

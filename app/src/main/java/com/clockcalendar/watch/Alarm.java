@@ -28,6 +28,8 @@ public class Alarm {
     /** 音量渐强。 */
     public boolean fade = true;
     public int snooze = 5;
+    /** 跳过下一次的截止时间点，0 表示不跳过。 */
+    public long skipAt;
 
     public Alarm() {}
 
@@ -35,6 +37,19 @@ public class Alarm {
         Alarm a = new Alarm();
         a.id = (int) (System.currentTimeMillis() % 1000000) + (int) (Math.random() * 1000);
         return a;
+    }
+
+    /** 下一次真正响铃的时间（考虑「跳过下一次」）。 */
+    public long nextTrigger(long now) {
+        long t = TimeU.nextAlarm(hour, minute, mask, now);
+        if (t > 0 && skipAt > 0 && t <= skipAt) {
+            t = TimeU.nextAlarm(hour, minute, mask, skipAt + 1000L);
+        }
+        return t;
+    }
+
+    public boolean skipped() {
+        return skipAt > System.currentTimeMillis();
     }
 
     public String timeText() {
@@ -62,6 +77,7 @@ public class Alarm {
             o.put("timeout", timeout);
             o.put("fade", fade);
             o.put("snooze", snooze);
+            o.put("skipAt", skipAt);
         } catch (Exception ignored) {
         }
         return o;
@@ -83,6 +99,7 @@ public class Alarm {
         a.timeout = o.optInt("timeout", 10);
         a.fade = o.optBoolean("fade", true);
         a.snooze = o.optInt("snooze", 5);
+        a.skipAt = o.optLong("skipAt", 0);
         return a;
     }
 

@@ -17,6 +17,18 @@ public class App extends Application {
         Ui.applyMetrics(this);
         Notify.init(this);
         AlarmScheduler.ensureAll(this);
+        Task.ensureAll(this);
+        if (TimerStore.active()) {
+            try {
+                android.content.Intent i = new android.content.Intent(this, TimerService.class);
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                    startForegroundService(i);
+                } else {
+                    startService(i);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
         registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
             @Override public void onActivityCreated(Activity a, Bundle b) {}
             @Override public void onActivityStarted(Activity a) {}

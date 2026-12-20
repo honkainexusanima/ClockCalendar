@@ -25,9 +25,18 @@ public class AlarmReceiver extends BroadcastReceiver {
         }
 
         if (AlarmScheduler.ACTION_TIMER.equals(action)) {
-            TimerStore.finish();
-            startRing(context, RingService.KIND_TIMER, 0, TimerStore.label(), true, true, 0,
+            TimerStore.T t = TimerStore.byId(id);
+            String label = t == null ? "" : t.label;
+            TimerStore.finish(id);
+            startRing(context, RingService.KIND_TIMER, 0, label, true, true, 0,
                     Prefs.get("timer_sound", ""), Prefs.getInt("timer_timeout", 5), true);
+            return;
+        }
+
+        if (AlarmScheduler.ACTION_TASK.equals(action)) {
+            Task task = Task.byId(id);
+            if (task == null || task.done) return;
+            showTask(context, task);
             return;
         }
 
@@ -65,6 +74,30 @@ public class AlarmReceiver extends BroadcastReceiver {
             } catch (Throwable ignored) {
             }
         }
+    }
+
+    /** 待办提醒：普通通知（带声音），点开进入待办详情。 */
+    private static void showTask(Context c, Task task) {
+        String title = task.title == null || task.title.isEmpty() ? Lang.tr("待办提醒") : task.title;
+        String text = TimeU.dayLabel(c, task.due) + " " + TimeU.hm(c, task.due);
+        Intent open = new Intent(c, TaskEditActivity.class);
+        open.putExtra("id", task.id);
+        PendingIntent pi = Notify.activity(c, TaskEditActivity.class, 40000 + (task.id % 9000), open,
+                PendingIntent.FLAG_UPDATE_CURRENT);
+        Notification.Builder b = Notify.builder(c, Notify.CH_REMIND)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setStyle(new Notification.BigTextStyle().bigText(text))
+                .setWhen(System.currentTimeMillis())
+                .setShowWhen(true)
+                .setAutoCancel(true)
+                .setContentIntent(pi)
+                .setPriority(Notification.PRIORITY_HIGH)
+                .setDefaults(Notification.DEFAULT_ALL);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            b.setCategory(Notification.CATEGORY_REMINDER);
+        }
+        Notify.post(c, 40000 + (task.id % 9000), b.build());
     }
 
     /** 日程提醒：普通通知（带声音），点开进入日程详情。 */

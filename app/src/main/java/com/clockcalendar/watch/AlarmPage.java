@@ -175,20 +175,47 @@ public class AlarmPage extends MainActivity.Page {
         });
         card.setOnLongClickListener(new View.OnLongClickListener() {
             @Override public boolean onLongClick(View v) {
-                Lang.builder(host).setTitle(Lang.tr("删除闹钟"))
-                        .setMessage(TimeU.hm(host, a.hour, a.minute) + " " + TimeU.daysLabel(a.mask)
-                                + "\n" + Lang.tr("确定删除这个闹钟？"))
-                        .setPositiveButton(Lang.tr("删除"), new android.content.DialogInterface.OnClickListener() {
-                            @Override public void onClick(android.content.DialogInterface d, int w) {
-                                a.delete();
-                                refresh();
-                            }
-                        })
-                        .setNegativeButton(Lang.tr("取消"), null)
-                        .show();
+                showMenu(a);
                 return true;
             }
         });
         return card;
+    }
+
+    /** 长按菜单：跳过下一次 / 删除。 */
+    private void showMenu(final Alarm a) {
+        final String[] items = {Lang.tr("跳过下一次"), Lang.tr("删除闹钟")};
+        new android.app.AlertDialog.Builder(host)
+                .setTitle(TimeU.hm(host, a.hour, a.minute) + " " + TimeU.daysLabel(a.mask))
+                .setItems(items, new android.content.DialogInterface.OnClickListener() {
+                    @Override public void onClick(android.content.DialogInterface d, int which) {
+                        if (which == 0) {
+                            long t = a.nextTrigger(System.currentTimeMillis());
+                            if (t <= 0) return;
+                            a.skipAt = t;
+                            a.save();
+                            AlarmScheduler.reschedule(host, a);
+                            Ui.toast(host, Lang.tr("已跳过下一次"));
+                            refresh();
+                        } else {
+                            confirmDelete(a);
+                        }
+                    }
+                })
+                .show();
+    }
+
+    private void confirmDelete(final Alarm a) {
+        Lang.builder(host).setTitle(Lang.tr("删除闹钟"))
+                .setMessage(TimeU.hm(host, a.hour, a.minute) + " " + TimeU.daysLabel(a.mask)
+                        + "\n" + Lang.tr("确定删除这个闹钟？"))
+                .setPositiveButton(Lang.tr("删除"), new android.content.DialogInterface.OnClickListener() {
+                    @Override public void onClick(android.content.DialogInterface d, int w) {
+                        a.delete();
+                        refresh();
+                    }
+                })
+                .setNegativeButton(Lang.tr("取消"), null)
+                .show();
     }
 }

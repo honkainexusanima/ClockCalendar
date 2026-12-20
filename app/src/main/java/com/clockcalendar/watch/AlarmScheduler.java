@@ -66,7 +66,7 @@ public final class AlarmScheduler {
         cancel(c, a);
         if (a == null || !a.enabled) return;
         long now = System.currentTimeMillis();
-        long t = TimeU.nextAlarm(a.hour, a.minute, a.mask, now);
+        long t = a.nextTrigger(now);
         if (t <= 0) return;
         PendingIntent pi = alarmIntent(c, a.id, ACTION_FIRE);
         AlarmManager am = am(c);
@@ -117,23 +117,48 @@ public final class AlarmScheduler {
         if (am != null) am.cancel(PendingIntent.getBroadcast(c, a.id, i, f));
     }
 
-    /** 计时器结束。 */
-    public static void scheduleTimer(Context c, long triggerAt) {
+    /** 某个计时器的结束闹钟（多计时器并行，requestCode 按 id 区分）。 */
+    public static void scheduleTimer(Context c, int id, long triggerAt) {
         Intent i = new Intent(c, AlarmReceiver.class);
         i.setAction(ACTION_TIMER);
+        i.putExtra("id", id);
         int f = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) f |= PendingIntent.FLAG_IMMUTABLE;
-        PendingIntent pi = PendingIntent.getBroadcast(c, 70001, i, f);
+        PendingIntent pi = PendingIntent.getBroadcast(c, 70000 + (id % 1000), i, f);
         setExact(c, triggerAt, pi);
     }
 
-    public static void cancelTimer(Context c) {
+    public static void cancelTimer(Context c, int id) {
         Intent i = new Intent(c, AlarmReceiver.class);
         i.setAction(ACTION_TIMER);
+        i.putExtra("id", id);
         int f = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) f |= PendingIntent.FLAG_IMMUTABLE;
-        AlarmManager am = am(c);
-        if (am != null) am.cancel(PendingIntent.getBroadcast(c, 70001, i, f));
+        AlarmManager a = am(c);
+        if (a != null) a.cancel(PendingIntent.getBroadcast(c, 70000 + (id % 1000), i, f));
+    }
+
+    public static final String ACTION_TASK = "com.clockcalendar.action.TASK";
+
+    /** 待办提醒。 */
+    public static void scheduleTask(Context c, int id, long triggerAt) {
+        Intent i = new Intent(c, AlarmReceiver.class);
+        i.setAction(ACTION_TASK);
+        i.putExtra("id", id);
+        int f = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) f |= PendingIntent.FLAG_IMMUTABLE;
+        PendingIntent pi = PendingIntent.getBroadcast(c, 60000 + (id % 9000), i, f);
+        setExact(c, triggerAt, pi);
+    }
+
+    public static void cancelTask(Context c, int id) {
+        Intent i = new Intent(c, AlarmReceiver.class);
+        i.setAction(ACTION_TASK);
+        i.putExtra("id", id);
+        int f = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) f |= PendingIntent.FLAG_IMMUTABLE;
+        AlarmManager a = am(c);
+        if (a != null) a.cancel(PendingIntent.getBroadcast(c, 60000 + (id % 9000), i, f));
     }
 
     /** 开机、改时间后重建全部闹钟。 */
@@ -152,7 +177,7 @@ public final class AlarmScheduler {
         long best = -1;
         for (Alarm a : Alarm.all()) {
             if (!a.enabled) continue;
-            long t = TimeU.nextAlarm(a.hour, a.minute, a.mask, now);
+            long t = a.nextTrigger(now);
             if (t > 0 && (best < 0 || t < best)) best = t;
         }
         return best;

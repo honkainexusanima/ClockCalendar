@@ -26,6 +26,7 @@ public class EventEditActivity extends BaseActivity {
     private TextView customReminderValue;
     private EditText titleEdit;
     private EditText noteEdit;
+    private EditText locationEdit;
     private SwitchView allDaySw;
     private SwitchView systemSw;
     private LinearLayout customReminderRow;
@@ -111,6 +112,28 @@ public class EventEditActivity extends BaseActivity {
         titleEdit.setPadding(0, dp(2), 0, dp(2));
         titleCard.addView(titleEdit);
         titleCard.addView(Ui.text(this, Lang.tr("标题"), 8, Ui.SUB));
+
+        // ---------- 地点 ----------
+        LinearLayout locCard = Ui.card(this, 8);
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        llp.topMargin = dp(7);
+        content.addView(locCard, llp);
+        LinearLayout locRow = Ui.row(this);
+        locRow.setGravity(Gravity.CENTER_VERTICAL);
+        locCard.addView(locRow);
+        locationEdit = new EditText(this);
+        locationEdit.setText(event.location);
+        locationEdit.setHint(Lang.tr("添加地点"));
+        locationEdit.setHintTextColor(Ui.SUB);
+        locationEdit.setTextColor(Ui.TEXT);
+        locationEdit.setTextSize(11 * Ui.getFontScale(this));
+        locationEdit.setSingleLine(true);
+        locationEdit.setInputType(InputType.TYPE_CLASS_TEXT);
+        locationEdit.setBackgroundColor(0x00000000);
+        locationEdit.setLayoutParams(new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        locRow.addView(locationEdit);
 
         // ---------- 时间 ----------
         content.addView(Ui.section(this, Lang.tr("时间")));
@@ -521,6 +544,7 @@ public class EventEditActivity extends BaseActivity {
         String t = titleEdit.getText().toString().trim();
         event.title = t.isEmpty() ? Lang.tr("日程") : t;
         event.note = noteEdit.getText().toString().trim();
+        if (locationEdit != null) event.location = locationEdit.getText().toString().trim();
         if (event.end <= event.start) event.end = event.start + 1800000L;
         event.save();
         if (event.writeSystem && event.sysId <= 0) {

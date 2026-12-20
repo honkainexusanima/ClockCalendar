@@ -1,6 +1,16 @@
 # 时钟日历 · Clock & Calendar
 
-一个对标 Google 时钟 + Google 日历的 Android 应用，纯 Java + 原生 View 手写，无 Gradle、无 AndroidX 依赖，APK 约 113KB，适配手机与 240×320 小屏手表。
+一个对标 Google 时钟 + Google 日历的 Android 应用，纯 Java + 原生 View 手写，无 Gradle、无 AndroidX 依赖，APK 约 130KB，适配手机与 240×320 小屏手表。
+
+## 1.2.0 更新要点
+
+- **待办事项**：日历页新增「待办」视图，支持快速添加、勾选完成、到期日与时间、提醒、备注、逾期标红、已完成折叠；可独立提醒并联动时钟页与当天日程卡
+- **多计时器**：最多 4 个并行计时器，各自独立通知、独立加时 / 暂停 / 继续 / 停止，重启后自动恢复
+- **闹钟「跳过下一次」**：长按闹钟卡片即可只跳过下一次，不影响后续重复
+- **日程地点**：日程可填写地点，地点参与搜索，并在列表与提醒中显示
+- **日历跳转到指定日期**：点月份标题弹出年 / 月 / 日步进选择，月历标题显示 ISO 周数
+- **世界时钟**：本地时间置顶，城市按昼夜显示太阳 / 月亮图标
+- **布局再优化**：时钟页 2×2 信息方块（下一个闹钟 / 今日日程 / 待办 / 本周日程）、底部导航图标加大到 20dp、页面留白与分割线统一
 
 ## 1.1.0 更新要点
 
@@ -18,26 +28,33 @@
 
 **时钟**
 - 模拟表盘 + 数字时间 + 秒针开关，日期、农历、干支生肖、法定节假日（放假 / 调休上班）
-- 世界时钟：26 个城市时区，可增删，最多 4 城常驻时钟页
+- 世界时钟：26 个城市时区，可增删，最多 4 城常驻时钟页，本地时间置顶并按昼夜显示太阳 / 月亮
 - 下一个闹钟、今日日程数量常驻显示，可点击跳转
 
 **闹钟**
 - 时/分步进设置，7 个星期可多选，支持「仅一次 / 每天 / 工作日 / 周末」快选
 - 标签、铃声（系统铃声可选 + 试听）、震动、音量渐强、响铃时长、稍后提醒间隔（5/10/15/30 分钟）
+- 长按卡片可「跳过下一次」或删除
 - 使用 `AlarmManager.setAlarmClock`（状态栏显示闹钟图标），精确闹钟权限缺失时自动降级并在设置页提示
 - 响铃全屏界面（锁屏可见、自动亮屏），显示铃音名与自动停止时间，可停止或稍后提醒；单次闹钟响过自动关闭
 - 开机、改时间、应用升级后自动重建全部提醒
 
 **日历**
 - 月视图：7×6 月历，今天圈选、选中高亮、日程彩色圆点、农历与节假日小字，左右滑动切月，长按新建
-- 议程视图：未来 30 天按天分组，显示有日程的天数
-- 日程含标题、日期、时间、全天、7 档提醒 + 自定义、5 档重复（不重复/每天/每周/每月/每年）、6 种颜色、备注
+- 议程视图：未来 30 天按天分组，显示有日程的天数；待办视图单独一栏
+- 点月份标题可跳到指定年月日，标题显示 ISO 周数
+- 日程含标题、地点、日期、时间、全天、7 档提醒 + 自定义、5 档重复（不重复/每天/每周/每月/每年）、6 种颜色、备注
 - 可直接写入系统日历（`CalendarContract`，含系统 Reminder，可选具体日历），也可只在本应用内提醒，互不干扰
 - 系统日程只读展示（来源系统日历，点击提示去系统日历修改）
 - 日程搜索：标题 / 备注关键字过滤，按与当前时间接近度排序
 
+**待办**
+- 快速输入框回车即添加，支持勾选完成、长按删除
+- 到期日与时间、提醒（不提醒 / 准时 / 10 / 30 / 60 分钟 / 1 天）、备注
+- 逾期未完成标红并单独分组，已完成折叠显示最近 8 条
+
 **计时器 / 秒表**
-- 计时器：1/3/5/10/15/30/45/60 分钟预设 + 加减调节，开始/暂停/继续/重置，+1 分加时，进度条，前台服务倒计时通知
+- 多计时器：最多 4 个并行，1/3/5/10/15/30/45/60 分钟预设 + −1/+1/+5 分调节，每个计时器可单独 +1 分、暂停 / 继续、停止，前台通知按计时器分条显示
 - 秒表：开始/暂停/计次/重置，全部计次列表，自动标记最快（绿）/ 最慢（红）与总时长
 
 **提醒链路**
@@ -76,6 +93,7 @@ app/src/main/java/com/clockcalendar/watch/
 ├── MainActivity（时钟/日历/闹钟/计时四个页面 + 底部导航 + 左右滑动切换）
 ├── ClockPage / ClockView / NightActivity / WorldClockActivity
 ├── CalendarPage / MonthView / EventEditActivity / EventSearchActivity / SystemCalendar
+├── Task / TaskEditActivity（待办）
 ├── Lunar / Holidays（1900-2100 农历 + 国务院节假日）
 ├── AlarmPage / AlarmEditActivity / RingtoneActivity / AlarmScheduler / EventScheduler
 ├── AlarmReceiver / RingService / RingActivity / BootReceiver / TimerService
@@ -90,14 +108,14 @@ app/src/main/java/com/clockcalendar/watch/
 
 ```json
 {
-  "versionCode": 2,
-  "versionName": "1.1.0",
+  "versionCode": 3,
+  "versionName": "1.2.0",
   "apkUrl": "https://aka.doubaocdn.com/s/xxxx",
-  "apkUrlGithub": "https://github.com/honkainexusanima/ClockCalendar/releases/download/v1.1.0/ClockCalendar-1.1.0.apk",
+  "apkUrlGithub": "https://github.com/honkainexusanima/ClockCalendar/releases/download/v1.2.0/ClockCalendar-1.2.0.apk",
   "apkUrlDoubao": "https://aka.doubaocdn.com/s/xxxx",
   "size": 0,
   "sha256": "…",
-  "notes": "功能扩充与页面布局重做",
+  "notes": "待办、多计时器、闹钟跳过、日程地点、跳转日期、世界时钟昼夜",
   "updated": "2026-12-20"
 }
 ```

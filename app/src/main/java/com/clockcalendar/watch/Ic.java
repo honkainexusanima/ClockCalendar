@@ -25,6 +25,7 @@ public class Ic extends View {
     public static final int WORLD = 12;
     public static final int MUSIC = 13;
     public static final int BELL_OFF = 14;
+    public static final int SUN = 15;
 
     private final int type;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -172,6 +173,21 @@ public class Ic extends View {
                 cv.drawLine(cx - r * 0.10f, cy + r * 0.55f, cx - r * 0.10f, cy - r * 0.72f, paint);
                 cv.drawLine(cx + r * 0.94f, cy + r * 0.30f, cx + r * 0.94f, cy - r * 0.95f, paint);
                 cv.drawLine(cx - r * 0.10f, cy - r * 0.72f, cx + r * 0.94f, cy - r * 0.95f, paint);
+                break;
+            }
+            case SUN: {
+                paint.setStyle(Paint.Style.FILL);
+                cv.drawCircle(cx, cy, r * 0.55f, paint);
+                paint.setStyle(Paint.Style.STROKE);
+                for (int i = 0; i < 8; i++) {
+                    double ang = Math.PI / 4 * i;
+                    float x1 = (float) (cx + Math.cos(ang) * r * 0.85f);
+                    float y1 = (float) (cy + Math.sin(ang) * r * 0.85f);
+                    float x2 = (float) (cx + Math.cos(ang) * r * 1.25f);
+                    float y2 = (float) (cy + Math.sin(ang) * r * 1.25f);
+                    cv.drawLine(x1, y1, x2, y2, paint);
+                }
+                paint.setStyle(Paint.Style.STROKE);
                 break;
             }
             case BELL_OFF: {

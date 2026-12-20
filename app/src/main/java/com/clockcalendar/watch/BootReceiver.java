@@ -1,7 +1,5 @@
 package com.clockcalendar.watch;
 
-import android.app.AlarmManager;
-import android.app.NotificationManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -15,8 +13,12 @@ public class BootReceiver extends BroadcastReceiver {
         Notify.init(c);
         AlarmScheduler.ensureAll(c);
         EventScheduler.ensureAll(c);
-        if (TimerStore.running()) {
-            AlarmScheduler.scheduleTimer(c, TimerStore.endAt());
+        Task.ensureAll(c);
+        // 恢复未结束的计时器：重新排闹钟并拉起前台服务
+        for (TimerStore.T t : TimerStore.list()) {
+            if (t.end > 0) AlarmScheduler.scheduleTimer(c, t.id, t.end);
+        }
+        if (TimerStore.active()) {
             try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     c.startForegroundService(new Intent(c, TimerService.class));
@@ -26,7 +28,6 @@ public class BootReceiver extends BroadcastReceiver {
             } catch (Throwable ignored) {
             }
         }
-        // 记录最近一次对齐时间，便于排查“闹钟不准”
         Prefs.setLong("last_boot_sync", System.currentTimeMillis());
     }
 }

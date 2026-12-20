@@ -18,7 +18,6 @@ import java.io.InputStream;
 
 /** 设置：外观、时钟、提醒权限、关于与更新，分组卡片式布局。 */
 public class SettingsActivity extends BaseActivity {
-    private static final int REQ_FONT = 21;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -58,12 +57,12 @@ public class SettingsActivity extends BaseActivity {
         });
         addRow(look, Lang.tr("语言"), Lang.name(), new View.OnClickListener() {
             @Override public void onClick(View v) {
-                chooseLanguage();
+                startActivity(new Intent(SettingsActivity.this, LanguageActivity.class));
             }
         });
         addRow(look, Lang.tr("字体"), fontFamilyName(), new View.OnClickListener() {
             @Override public void onClick(View v) {
-                chooseFontFamily();
+                startActivity(new Intent(SettingsActivity.this, FontActivity.class));
             }
         });
         addRow(look, Lang.tr("字体大小"), fontScaleName(), new View.OnClickListener() {
@@ -285,24 +284,6 @@ public class SettingsActivity extends BaseActivity {
                 .show();
     }
 
-    private void chooseLanguage() {
-        final String[] codes = Lang.CODES;
-        String[] names = new String[codes.length];
-        for (int i = 0; i < codes.length; i++) names[i] = Lang.nameOf(codes[i]);
-        int checked = 0;
-        for (int i = 0; i < codes.length; i++) if (codes[i].equals(Lang.code())) checked = i;
-        Lang.builder(this).setTitle(Lang.tr("语言"))
-                .setSingleChoiceItems(names, checked, new android.content.DialogInterface.OnClickListener() {
-                    @Override public void onClick(android.content.DialogInterface d, int which) {
-                        Lang.use(SettingsActivity.this, codes[which]);
-                        d.dismiss();
-                        refreshUi();
-                    }
-                })
-                .setNegativeButton(Lang.tr("取消"), null)
-                .show();
-    }
-
     private void chooseFontScale() {
         final float[] values = {0.9f, 1f, 1.15f, 1.3f};
         String[] names = {Lang.tr("小"), Lang.tr("标准"), Lang.tr("大"), Lang.tr("特大")};
@@ -319,89 +300,6 @@ public class SettingsActivity extends BaseActivity {
                 })
                 .setNegativeButton(Lang.tr("取消"), null)
                 .show();
-    }
-
-    private void chooseFontFamily() {
-        final String[] values = {"system", "serif", "mono", "custom"};
-        String[] names = {Lang.tr("系统默认"), Lang.tr("衬线体"), Lang.tr("等宽体"), Lang.tr("导入本地字体…")};
-        int checked = 0;
-        String cur = Prefs.get("font_family", "system");
-        for (int i = 0; i < values.length; i++) if (values[i].equals(cur)) checked = i;
-        Lang.builder(this).setTitle(Lang.tr("字体"))
-                .setSingleChoiceItems(names, checked, new android.content.DialogInterface.OnClickListener() {
-                    @Override public void onClick(android.content.DialogInterface d, int which) {
-                        d.dismiss();
-                        if ("custom".equals(values[which])) {
-                            pickFont();
-                            return;
-                        }
-                        Prefs.set("font_family", values[which]);
-                        refreshUi();
-                    }
-                })
-                .setNegativeButton(Lang.tr("取消"), null)
-                .show();
-    }
-
-    private void pickFont() {
-        try {
-            Intent i = new Intent(Intent.ACTION_GET_CONTENT);
-            i.setType("*/*");
-            i.addCategory(Intent.CATEGORY_OPENABLE);
-            startActivityForResult(Intent.createChooser(i, Lang.tr("选择字体文件")), REQ_FONT);
-        } catch (Throwable t) {
-            Ui.toast(this, Lang.tr("没有可用的文件选择器"));
-        }
-    }
-
-    @Override protected void onActivityResult(int req, int result, Intent data) {
-        super.onActivityResult(req, result, data);
-        if (req != REQ_FONT || result != RESULT_OK || data == null || data.getData() == null) return;
-        final Uri uri = data.getData();
-        String name = Lang.tr("导入字体");
-        try {
-            String path = uri.getLastPathSegment();
-            if (path != null && path.contains("/")) path = path.substring(path.lastIndexOf('/') + 1);
-            if (path != null && path.contains(".")) name = path.substring(0, path.lastIndexOf('.'));
-        } catch (Throwable ignored) {
-        }
-        final String fontName = name;
-        Ui.bg(new Runnable() {
-            @Override public void run() {
-                boolean ok = false;
-                try {
-                    File dir = FontManager.fontDir(getApplicationContext());
-                    File out = new File(dir, "custom.ttf");
-                    InputStream in = getContentResolver().openInputStream(uri);
-                    if (in != null) {
-                        FileOutputStream fos = new FileOutputStream(out);
-                        byte[] buf = new byte[16384];
-                        int n;
-                        while ((n = in.read(buf)) > 0) fos.write(buf, 0, n);
-                        fos.close();
-                        in.close();
-                        ok = out.length() > 1024;
-                    }
-                } catch (Throwable ignored) {
-                }
-                final boolean success = ok;
-                Ui.ui(new Runnable() {
-                    @Override public void run() {
-                        if (success) {
-                            Prefs.set("font_family", "custom");
-                            Prefs.set("font_path", new File(FontManager.fontDir(SettingsActivity.this),
-                                    "custom.ttf").getAbsolutePath());
-                            Prefs.set("font_name", fontName);
-                            FontManager.clearCache();
-                            refreshUi();
-                            Ui.toast(SettingsActivity.this, Lang.tr("字体已应用"));
-                        } else {
-                            Ui.toast(SettingsActivity.this, Lang.tr("字体文件无法读取"));
-                        }
-                    }
-                });
-            }
-        });
     }
 
     private void chooseTheme() {

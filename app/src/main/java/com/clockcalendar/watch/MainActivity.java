@@ -252,6 +252,12 @@ public class MainActivity extends BaseActivity {
 
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        if (intent != null && intent.hasExtra("restart_language")) {
+            Ui.resetMetrics();
+            Ui.applyMetrics(this);
+            recreate();
+            return;
+        }
         if (intent != null && intent.hasExtra("page")) {
             switchTo(intent.getIntExtra("page", 0));
         }

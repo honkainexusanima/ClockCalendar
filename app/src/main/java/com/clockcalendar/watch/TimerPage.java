@@ -11,9 +11,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.util.List;
-import java.util.Locale;
 
-/** 计时页：计时器（预设 + 前台倒计时）与秒表（计次）。 */
+/** 计时页：计时器（预设、自定义、加时、前台倒计时）与秒表（全部计次、最快最慢）。 */
 public class TimerPage extends MainActivity.Page {
     private TextView segTimer;
     private TextView segWatch;
@@ -25,7 +24,8 @@ public class TimerPage extends MainActivity.Page {
     private BarView bar;
     private LinearLayout presetRow;
     private TextView startBtn;
-    private TextView resetBtn;
+    private TextView extendBtn;
+    private TextView customText;
     private long selectedMs = 5 * 60000L;
 
     private TextView elapsedText;
@@ -44,14 +44,18 @@ public class TimerPage extends MainActivity.Page {
     @Override View build() {
         ScrollView scroll = new ScrollView(host);
         scroll.setVerticalScrollBarEnabled(false);
-        LinearLayout root = Ui.col(host);
-        root.setPadding(Ui.dp(host, 9), Ui.dp(host, 6), Ui.dp(host, 9), Ui.dp(host, 8));
+        LinearLayout root = Ui.page(host);
         scroll.addView(root);
 
+        root.addView(Ui.header(host, Lang.tr("计时"), Lang.tr("计时器与秒表"), (View) null));
+
         LinearLayout seg = Ui.row(host);
-        root.addView(seg);
-        segTimer = Ui.chip(host, "计时器");
-        segWatch = Ui.chip(host, "秒表");
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        slp.bottomMargin = Ui.dp(host, 8);
+        root.addView(seg, slp);
+        segTimer = Ui.segment(host, Lang.tr("计时器"));
+        segWatch = Ui.segment(host, Lang.tr("秒表"));
         LinearLayout.LayoutParams sp1 = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1);
         sp1.rightMargin = Ui.dp(host, 4);
@@ -66,10 +70,8 @@ public class TimerPage extends MainActivity.Page {
         });
 
         FrameLayout panels = new FrameLayout(host);
-        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        plp.topMargin = Ui.dp(host, 8);
-        root.addView(panels, plp);
+        root.addView(panels, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         timerPanel = buildTimer();
         watchPanel = buildWatch();
@@ -81,58 +83,76 @@ public class TimerPage extends MainActivity.Page {
     }
 
     private LinearLayout buildTimer() {
-        LinearLayout p = Ui.col(host);
+        LinearLayout p = Ui.card(host, 11);
         p.setGravity(Gravity.CENTER_HORIZONTAL);
 
-        remainText = Ui.bold(host, "05:00", 40, Ui.TEXT);
+        remainText = Ui.number(host, "05:00", 46, Ui.TEXT);
         remainText.setGravity(Gravity.CENTER);
-        remainText.setIncludeFontPadding(false);
         p.addView(remainText);
 
-        timerHint = Ui.text(host, "计时器", 10, Ui.SUB);
+        timerHint = Ui.text(host, Lang.tr("准备开始"), 9.5f, Ui.SUB);
         timerHint.setGravity(Gravity.CENTER);
         p.addView(timerHint);
 
         bar = new BarView(host);
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(host, 4));
-        blp.topMargin = Ui.dp(host, 8);
-        blp.leftMargin = Ui.dp(host, 4);
-        blp.rightMargin = Ui.dp(host, 4);
+                LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(host, 5));
+        blp.topMargin = Ui.dp(host, 10);
         p.addView(bar, blp);
 
-        presetRow = Ui.row(host);
-        presetRow.setGravity(Gravity.CENTER);
+        presetRow = Ui.col(host);
         LinearLayout.LayoutParams prlp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        prlp.topMargin = Ui.dp(host, 8);
+        prlp.topMargin = Ui.dp(host, 10);
         p.addView(presetRow, prlp);
-        int[] presets = {1, 3, 5, 10, 15, 30, 60};
-        for (final int min : presets) {
-            TextView chip = Ui.chip(host, min + Lang.tr("分"));
-            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            clp.rightMargin = Ui.dp(host, 3);
-            clp.bottomMargin = Ui.dp(host, 3);
-            presetRow.addView(chip, clp);
-            chip.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) {
-                    if (TimerStore.active()) return;
-                    selectedMs = min * 60000L;
-                    refreshTimer();
-                }
-            });
+        int[] presets = {1, 3, 5, 10, 15, 30, 45, 60};
+        for (int rowIdx = 0; rowIdx < 2; rowIdx++) {
+            LinearLayout row = Ui.row(host);
+            for (int i = 0; i < 4; i++) {
+                final int min = presets[rowIdx * 4 + i];
+                TextView chip = Ui.chip(host, min + Lang.tr("分"));
+                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, Ui.dp(host, 28), 1);
+                clp.rightMargin = Ui.dp(host, 3);
+                clp.bottomMargin = Ui.dp(host, 3);
+                row.addView(chip, clp);
+                chip.setOnClickListener(new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        if (TimerStore.active()) return;
+                        selectedMs = min * 60000L;
+                        refreshTimer();
+                    }
+                });
+            }
+            presetRow.addView(row);
         }
+
+        // 自定义加减
+        LinearLayout custom = Ui.row(host);
+        custom.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams clp2 = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        clp2.topMargin = Ui.dp(host, 5);
+        p.addView(custom, clp2);
+        custom.addView(adjustChip(Lang.tr("−1 分"), -60000L));
+        custom.addView(Ui.hgap(host, 4));
+        custom.addView(adjustChip(Lang.tr("+1 分"), 60000L));
+        custom.addView(Ui.hgap(host, 4));
+        custom.addView(adjustChip(Lang.tr("+5 分"), 300000L));
+        customText = Ui.text(host, "", 8.5f, Ui.SUB);
+        customText.setPadding(Ui.dp(host, 6), 0, 0, 0);
+        customText.setVisibility(View.GONE);
+        custom.addView(customText);
 
         LinearLayout ctrl = Ui.row(host);
         ctrl.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams cplp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        cplp.topMargin = Ui.dp(host, 8);
+        cplp.topMargin = Ui.dp(host, 10);
         p.addView(ctrl, cplp);
 
-        startBtn = Ui.primaryButton(host, "开始");
+        startBtn = Ui.primaryButton(host, Lang.tr("开始"));
         startBtn.setGravity(Gravity.CENTER);
+        startBtn.setPadding(0, Ui.dp(host, 9), 0, Ui.dp(host, 9));
         startBtn.setLayoutParams(new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 2));
         startBtn.setOnClickListener(new View.OnClickListener() {
@@ -151,11 +171,26 @@ public class TimerPage extends MainActivity.Page {
         });
         ctrl.addView(startBtn);
 
-        resetBtn = Ui.button(host, "重置");
+        extendBtn = Ui.button(host, Lang.tr("+1 分"));
+        extendBtn.setGravity(Gravity.CENTER);
+        extendBtn.setPadding(0, Ui.dp(host, 9), 0, Ui.dp(host, 9));
+        LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+        elp.leftMargin = Ui.dp(host, 5);
+        ctrl.addView(extendBtn, elp);
+        extendBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (TimerStore.running()) TimerStore.extend(host, 60000L);
+                refreshTimer();
+            }
+        });
+
+        TextView resetBtn = Ui.button(host, Lang.tr("重置"));
         resetBtn.setGravity(Gravity.CENTER);
+        resetBtn.setPadding(0, Ui.dp(host, 9), 0, Ui.dp(host, 9));
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1);
-        rlp.leftMargin = Ui.dp(host, 6);
+        rlp.leftMargin = Ui.dp(host, 5);
         ctrl.addView(resetBtn, rlp);
         resetBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -167,16 +202,31 @@ public class TimerPage extends MainActivity.Page {
         return p;
     }
 
+    private TextView adjustChip(String label, final long delta) {
+        TextView t = Ui.chip(host, label);
+        t.setPadding(Ui.dp(host, 6), Ui.dp(host, 5), Ui.dp(host, 6), Ui.dp(host, 5));
+        t.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (delta > 0 && TimerStore.running()) {
+                    TimerStore.extend(host, delta);
+                } else if (!TimerStore.active()) {
+                    selectedMs = Math.max(60000L, selectedMs + delta);
+                }
+                refreshTimer();
+            }
+        });
+        return t;
+    }
+
     private LinearLayout buildWatch() {
-        LinearLayout p = Ui.col(host);
+        LinearLayout p = Ui.card(host, 11);
         p.setGravity(Gravity.CENTER_HORIZONTAL);
 
-        elapsedText = Ui.bold(host, "00:00", 40, Ui.TEXT);
+        elapsedText = Ui.number(host, "00:00.00", 40, Ui.TEXT);
         elapsedText.setGravity(Gravity.CENTER);
-        elapsedText.setIncludeFontPadding(false);
         p.addView(elapsedText);
 
-        lapInfo = Ui.text(host, "秒表", 10, Ui.SUB);
+        lapInfo = Ui.text(host, Lang.tr("秒表"), 9.5f, Ui.SUB);
         lapInfo.setGravity(Gravity.CENTER);
         p.addView(lapInfo);
 
@@ -187,11 +237,11 @@ public class TimerPage extends MainActivity.Page {
         cplp.topMargin = Ui.dp(host, 10);
         p.addView(ctrl, cplp);
 
-        watchBtn = Ui.primaryButton(host, "开始");
+        watchBtn = Ui.primaryButton(host, Lang.tr("开始"));
         watchBtn.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1);
-        ctrl.addView(watchBtn, wlp);
+        watchBtn.setPadding(0, Ui.dp(host, 9), 0, Ui.dp(host, 9));
+        ctrl.addView(watchBtn, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         watchBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (Stopwatch.running()) {
@@ -203,21 +253,23 @@ public class TimerPage extends MainActivity.Page {
             }
         });
 
-        lapBtn = Ui.button(host, "计次");
+        lapBtn = Ui.button(host, Lang.tr("计次"));
         lapBtn.setGravity(Gravity.CENTER);
+        lapBtn.setPadding(0, Ui.dp(host, 9), 0, Ui.dp(host, 9));
         LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1);
         llp.leftMargin = Ui.dp(host, 5);
         ctrl.addView(lapBtn, llp);
         lapBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                Stopwatch.lap();
+                if (Stopwatch.running()) Stopwatch.lap();
                 refreshWatch();
             }
         });
 
-        watchResetBtn = Ui.button(host, "重置");
+        watchResetBtn = Ui.button(host, Lang.tr("重置"));
         watchResetBtn.setGravity(Gravity.CENTER);
+        watchResetBtn.setPadding(0, Ui.dp(host, 9), 0, Ui.dp(host, 9));
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1);
         rlp.leftMargin = Ui.dp(host, 5);
@@ -239,10 +291,10 @@ public class TimerPage extends MainActivity.Page {
 
     private void setMode(boolean timer) {
         timerMode = timer;
-        timerPanel.setVisibility(timer ? View.VISIBLE : View.GONE);
-        watchPanel.setVisibility(timer ? View.GONE : View.VISIBLE);
-        Ui.selectChip(segTimer, timer, host);
-        Ui.selectChip(segWatch, !timer, host);
+        if (timerPanel != null) timerPanel.setVisibility(timer ? View.VISIBLE : View.GONE);
+        if (watchPanel != null) watchPanel.setVisibility(timer ? View.GONE : View.VISIBLE);
+        Ui.selectSegment(segTimer, timer, host);
+        Ui.selectSegment(segWatch, !timer, host);
         if (timer) refreshTimer();
         else refreshWatch();
     }
@@ -254,7 +306,9 @@ public class TimerPage extends MainActivity.Page {
 
     @Override void tick() {
         if (timerMode) {
-            remainText.setText(TimeU.clock(TimerStore.active() ? TimerStore.remaining() : selectedMs));
+            String rt = TimeU.clock(TimerStore.active() ? TimerStore.remaining() : selectedMs);
+            remainText.setText(rt);
+            remainText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, rt.length() > 5 ? 34 : 46);
             if (TimerStore.active()) {
                 long total = Math.max(1, TimerStore.total());
                 bar.setProgress(1f - Math.min(1f, TimerStore.remaining() / (float) total));
@@ -262,48 +316,92 @@ public class TimerPage extends MainActivity.Page {
                 bar.setProgress(0f);
             }
             if (TimerStore.running()) {
-                startBtn.setText("暂停");
-                timerHint.setText("计时中");
+                startBtn.setText(Lang.tr("暂停"));
+                timerHint.setText(Lang.tr("计时中 · 点「+1 分」可加时"));
+                extendBtn.setEnabled(true);
+                extendBtn.setAlpha(1f);
             } else if (TimerStore.paused()) {
-                startBtn.setText("继续");
-                timerHint.setText("已暂停");
+                startBtn.setText(Lang.tr("继续"));
+                timerHint.setText(Lang.tr("已暂停"));
+                extendBtn.setEnabled(false);
+                extendBtn.setAlpha(0.5f);
             } else {
-                startBtn.setText("开始");
-                timerHint.setText("计时器");
+                startBtn.setText(Lang.tr("开始"));
+                timerHint.setText(Lang.tr("准备开始"));
+                extendBtn.setEnabled(false);
+                extendBtn.setAlpha(0.5f);
             }
         } else {
-            elapsedText.setText(Stopwatch.elapsed() >= 3600000
-                    ? TimeU.clock(Stopwatch.elapsed()) : TimeU.clock(Stopwatch.elapsed()));
-            watchBtn.setText(Stopwatch.running() ? "暂停" : "开始");
+            String et = TimeU.clockCs(Stopwatch.elapsed());
+            elapsedText.setText(et);
+            elapsedText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, et.length() > 8 ? 26 : 40);
+            watchBtn.setText(Stopwatch.running() ? Lang.tr("暂停") : Lang.tr("开始"));
+            if (Stopwatch.running()) {
+                lapBtn.setEnabled(true);
+                lapBtn.setAlpha(1f);
+            } else {
+                lapBtn.setEnabled(false);
+                lapBtn.setAlpha(0.5f);
+            }
         }
     }
 
     private void refreshTimer() {
-        remainText.setText(TimeU.clock(TimerStore.active() ? TimerStore.remaining() : selectedMs));
+        if (remainText == null) return;
+        String rt = TimeU.clock(TimerStore.active() ? TimerStore.remaining() : selectedMs);
+        remainText.setText(rt);
+        remainText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, rt.length() > 5 ? 34 : 46);
         bar.setProgress(TimerStore.active()
                 ? 1f - Math.min(1f, TimerStore.remaining() / (float) Math.max(1, TimerStore.total())) : 0f);
         tick();
     }
 
     private void refreshWatch() {
-        elapsedText.setText(TimeU.clock(Stopwatch.elapsed()));
-        watchBtn.setText(Stopwatch.running() ? "暂停" : "开始");
+        if (elapsedText == null) return;
+        String et = TimeU.clockCs(Stopwatch.elapsed());
+        elapsedText.setText(et);
+        elapsedText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, et.length() > 8 ? 26 : 40);
+        watchBtn.setText(Stopwatch.running() ? Lang.tr("暂停") : Lang.tr("开始"));
         List<Long> laps = Stopwatch.laps();
         lapList.removeAllViews();
         if (laps.isEmpty()) {
-            lapInfo.setText("秒表");
+            lapInfo.setText(Lang.tr("秒表"));
             return;
         }
-        lapInfo.setText(Lang.f("共 %d 次计次", laps.size()));
-        int start = Math.max(0, laps.size() - 6);
-        for (int i = laps.size() - 1; i >= start; i--) {
+        int n = laps.size();
+        long[] delta = new long[n];
+        long fastest = Long.MAX_VALUE, slowest = -1;
+        int fastIdx = -1, slowIdx = -1;
+        for (int i = 0; i < n; i++) {
+            long prev = i == 0 ? 0 : laps.get(i - 1);
+            delta[i] = laps.get(i) - prev;
+            if (n >= 2) {
+                if (delta[i] < fastest) { fastest = delta[i]; fastIdx = i; }
+                if (delta[i] > slowest) { slowest = delta[i]; slowIdx = i; }
+            }
+        }
+        lapInfo.setText(Lang.f("共 %d 次计次 · 总时长 %s", n, TimeU.clock(laps.get(n - 1))));
+        for (int i = n - 1; i >= 0; i--) {
             LinearLayout row = Ui.row(host);
-            TextView idx = Ui.text(host, Lang.f("第 %d 次", i + 1), 9, Ui.SUB);
+            row.setPadding(0, Ui.dp(host, 3), 0, Ui.dp(host, 3));
+            TextView idx = Ui.text(host, Lang.f("第 %d 次", i + 1), 9,
+                    i == fastIdx ? Ui.GREEN : (i == slowIdx ? Ui.RED : Ui.SUB));
             idx.setLayoutParams(new LinearLayout.LayoutParams(0,
                     LinearLayout.LayoutParams.WRAP_CONTENT, 1));
             row.addView(idx);
-            row.addView(Ui.text(host, TimeU.clock(laps.get(i)), 10, Ui.TEXT));
+            TextView lapTime = Ui.number(host, TimeU.clockCs(delta[i]), 10,
+                    i == fastIdx ? Ui.GREEN : (i == slowIdx ? Ui.RED : Ui.TEXT));
+            row.addView(lapTime);
+            if (i == fastIdx || i == slowIdx) {
+                TextView tag = Ui.text(host, i == fastIdx ? Lang.tr("最快") : Lang.tr("最慢"),
+                        7.5f, i == fastIdx ? Ui.GREEN : Ui.RED);
+                tag.setPadding(Ui.dp(host, 5), 0, 0, 0);
+                row.addView(tag);
+            }
             lapList.addView(row);
+            if (i > 0) {
+                lapList.addView(Ui.divider(host));
+            }
         }
     }
 }

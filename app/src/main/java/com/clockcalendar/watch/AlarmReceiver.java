@@ -19,13 +19,15 @@ public class AlarmReceiver extends BroadcastReceiver {
             if (a == null) return;
             // 重复闹钟立刻排下一次，避免响铃页面没打开时漏掉后续闹钟。
             if (a.mask != 0) AlarmScheduler.reschedule(context, a);
-            startRing(context, RingService.KIND_ALARM, a.id, a.label, a.sound, a.vibrate, a.snooze);
+            startRing(context, RingService.KIND_ALARM, a.id, a.label, a.sound, a.vibrate, a.snooze,
+                    a.soundUri, a.timeout, a.fade);
             return;
         }
 
         if (AlarmScheduler.ACTION_TIMER.equals(action)) {
             TimerStore.finish();
-            startRing(context, RingService.KIND_TIMER, 0, TimerStore.label(), true, true, 0);
+            startRing(context, RingService.KIND_TIMER, 0, TimerStore.label(), true, true, 0,
+                    Prefs.get("timer_sound", ""), Prefs.getInt("timer_timeout", 5), true);
             return;
         }
 
@@ -38,7 +40,8 @@ public class AlarmReceiver extends BroadcastReceiver {
     }
 
     private static void startRing(Context c, String kind, int id, String label,
-                                  boolean sound, boolean vibrate, int snooze) {
+                                  boolean sound, boolean vibrate, int snooze,
+                                  String soundUri, int timeout, boolean fade) {
         Intent i = new Intent(c, RingService.class);
         i.setAction(RingService.ACTION_START);
         i.putExtra("kind", kind);
@@ -47,6 +50,9 @@ public class AlarmReceiver extends BroadcastReceiver {
         i.putExtra("sound", sound);
         i.putExtra("vibrate", vibrate);
         i.putExtra("snooze", snooze);
+        i.putExtra("soundUri", soundUri == null ? "" : soundUri);
+        i.putExtra("timeout", timeout);
+        i.putExtra("fade", fade);
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 c.startForegroundService(i);

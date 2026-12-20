@@ -17,6 +17,9 @@ public class MonthView extends View {
         void onSelect(long dayMs);
 
         void onLongPress(long dayMs);
+
+        /** 左右滑动切换月份：dir = 1 下一月，-1 上一月。 */
+        void onSwipe(int dir);
     }
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -28,6 +31,7 @@ public class MonthView extends View {
     private final long today = System.currentTimeMillis();
     private final Set<Integer> eventDays = new HashSet<>();
     private final Set<Integer> systemDays = new HashSet<>();
+    private final java.util.Map<Integer, Integer> dayColors = new java.util.HashMap<>();
     private Listener listener;
     private long downAt;
     private float downX, downY;
@@ -71,10 +75,17 @@ public class MonthView extends View {
     }
 
     public void setMarked(Set<Integer> events, Set<Integer> system) {
+        setMarked(events, system, null);
+    }
+
+    public void setMarked(Set<Integer> events, Set<Integer> system,
+                          java.util.Map<Integer, Integer> colors) {
         eventDays.clear();
         systemDays.clear();
+        dayColors.clear();
         if (events != null) eventDays.addAll(events);
         if (system != null) systemDays.addAll(system);
+        if (colors != null) dayColors.putAll(colors);
         invalidate();
     }
 
@@ -163,11 +174,14 @@ public class MonthView extends View {
             }
             cv.drawText(sub, left + cw / 2f, top + ch * 0.82f, p);
 
-            // 日程圆点
+            // 日程圆点（有颜色的用日程颜色）
             if (eventDays.contains(dayNum) || systemDays.contains(dayNum)) {
                 p2.setStyle(Paint.Style.FILL);
-                p2.setColor(isSel ? Color.WHITE : (eventDays.contains(dayNum) ? Ui.GOLD : Ui.ACCENT));
-                cv.drawCircle(left + cw / 2f, top + ch * 0.93f, ch * 0.055f, p2);
+                Integer c = dayColors.get(dayNum);
+                int dot = isSel ? Color.WHITE
+                        : (c != null ? c : (eventDays.contains(dayNum) ? Ui.GOLD : Ui.ACCENT));
+                p2.setColor(dot);
+                cv.drawCircle(left + cw / 2f, top + ch * 0.94f, ch * 0.050f, p2);
             }
         }
     }
@@ -180,6 +194,12 @@ public class MonthView extends View {
                 downAt = System.currentTimeMillis();
                 return true;
             case MotionEvent.ACTION_UP:
+                if (Math.abs(e.getX() - downX) > Ui.dp(getContext(), 26)
+                        && Math.abs(e.getY() - downY) < Ui.dp(getContext(), 26)
+                        && System.currentTimeMillis() - downAt < 700) {
+                    if (listener != null) listener.onSwipe(e.getX() < downX ? 1 : -1);
+                    return true;
+                }
                 if (Math.abs(e.getX() - downX) < Ui.dp(getContext(), 8)
                         && Math.abs(e.getY() - downY) < Ui.dp(getContext(), 8)) {
                     int col = (int) (e.getX() / (getWidth() / 7f));

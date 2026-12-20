@@ -1,10 +1,10 @@
 package com.clockcalendar.watch;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -13,13 +13,18 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 
-/** 闹钟编辑：时间、重复、标签、铃声/震动/稍后提醒。 */
+/** 闹钟编辑：时间、重复、标签、铃声、响铃时长、渐强、震动、稍后提醒。 */
 public class AlarmEditActivity extends BaseActivity {
+    private static final int REQ_SOUND = 41;
+
     private Alarm alarm;
     private boolean isNew;
     private TextView timeText;
+    private TextView soundValue;
+    private TextView timeoutHint;
     private final TextView[] dayChips = new TextView[7];
     private final List<TextView> snoozeChips = new ArrayList<>();
+    private final List<TextView> timeoutChips = new ArrayList<>();
     private EditText labelEdit;
 
     @Override protected void onCreate(Bundle b) {
@@ -43,10 +48,10 @@ public class AlarmEditActivity extends BaseActivity {
         setContentView(root);
 
         LinearLayout bar = Ui.row(this);
-        bar.setPadding(dp(8), dp(6), dp(8), dp(2));
+        bar.setPadding(dp(10), dp(8), dp(10), dp(4));
         root.addView(bar);
 
-        TextView cancel = Ui.text(this, "取消", 12, Ui.SUB);
+        TextView cancel = Ui.text(this, Lang.tr("取消"), 12, Ui.SUB);
         cancel.setPadding(dp(4), dp(4), dp(4), dp(4));
         cancel.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -55,14 +60,14 @@ public class AlarmEditActivity extends BaseActivity {
         });
         bar.addView(cancel);
 
-        TextView title = Ui.bold(this, isNew ? "新建闹钟" : "编辑闹钟", 13, Ui.TEXT);
+        TextView title = Ui.bold(this, isNew ? Lang.tr("新建闹钟") : Lang.tr("编辑闹钟"), 13, Ui.TEXT);
         title.setGravity(Gravity.CENTER);
         title.setLayoutParams(new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         bar.addView(title);
 
-        TextView save = Ui.bold(this, "保存", 12, Ui.ACCENT);
-        save.setPadding(dp(4), dp(4), dp(4), dp(4));
+        TextView save = Ui.bold(this, Lang.tr("保存"), 12, Ui.ACCENT);
+        save.setPadding(dp(6), dp(4), dp(4), dp(4));
         save.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 saveAndExit();
@@ -75,42 +80,44 @@ public class AlarmEditActivity extends BaseActivity {
         root.addView(scroll, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
 
-        LinearLayout content = Ui.col(this);
-        content.setPadding(dp(10), dp(2), dp(10), dp(10));
+        LinearLayout content = Ui.page(this);
         scroll.addView(content);
 
-        timeText = Ui.bold(this, "", 42, Ui.TEXT);
+        // ---------- 时间 ----------
+        LinearLayout timeCard = Ui.card(this, 10);
+        content.addView(timeCard);
+        timeText = Ui.number(this, "", 44, Ui.TEXT);
         timeText.setGravity(Gravity.CENTER);
-        timeText.setIncludeFontPadding(false);
-        content.addView(timeText);
+        timeCard.addView(timeText);
 
         LinearLayout steppers = Ui.row(this);
         steppers.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        slp.topMargin = dp(6);
-        content.addView(steppers, slp);
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        slp.topMargin = dp(4);
+        timeCard.addView(steppers, slp);
 
-        steppers.addView(unitControl("时",
+        steppers.addView(unitControl(Lang.tr("时"),
                 new Runnable() { @Override public void run() { alarm.hour = (alarm.hour + 23) % 24; updateTime(); } },
                 new Runnable() { @Override public void run() { alarm.hour = (alarm.hour + 1) % 24; updateTime(); } }));
-        View gap = new View(this);
-        steppers.addView(gap, new LinearLayout.LayoutParams(dp(12), dp(1)));
-        steppers.addView(unitControl("分",
+        steppers.addView(Ui.hgap(this, 10));
+        steppers.addView(unitControl(Lang.tr("分"),
                 new Runnable() { @Override public void run() { alarm.minute = (alarm.minute + 59) % 60; updateTime(); } },
                 new Runnable() { @Override public void run() { alarm.minute = (alarm.minute + 1) % 60; updateTime(); } }));
 
-        content.addView(sectionTitle("重复"));
+        // ---------- 重复 ----------
+        content.addView(Ui.section(this, Lang.tr("重复")));
         LinearLayout days = Ui.row(this);
         days.setGravity(Gravity.CENTER);
         content.addView(days);
-        String[] names = {"日", "一", "二", "三", "四", "五", "六"};
+        String[] names = new String[7];
+        for (int i = 0; i < 7; i++) names[i] = Lang.week(i);
         for (int i = 0; i < 7; i++) {
             final int idx = i;
             TextView chip = Ui.chip(this, names[i]);
             chip.setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(26), 1);
-            lp.rightMargin = dp(2);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(28), 1);
+            lp.rightMargin = dp(3);
             days.addView(chip, lp);
             dayChips[i] = chip;
             chip.setOnClickListener(new View.OnClickListener() {
@@ -127,11 +134,13 @@ public class AlarmEditActivity extends BaseActivity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         qlp.topMargin = dp(5);
         content.addView(quick, qlp);
-        quick.addView(quickChip("仅一次", 0));
-        quick.addView(quickChip("每天", 0x7F));
-        quick.addView(quickChip("工作日", 0x3E));
+        quick.addView(quickChip(Lang.tr("仅一次"), 0));
+        quick.addView(quickChip(Lang.tr("每天"), 0x7F));
+        quick.addView(quickChip(Lang.tr("工作日"), 0x3E));
+        quick.addView(quickChip(Lang.tr("周末"), 0x41));
 
-        content.addView(sectionTitle("标签"));
+        // ---------- 标签 ----------
+        content.addView(Ui.section(this, Lang.tr("标签")));
         labelEdit = new EditText(this);
         labelEdit.setText(alarm.label == null ? "" : alarm.label);
         labelEdit.setHint(Lang.tr("闹钟"));
@@ -140,36 +149,26 @@ public class AlarmEditActivity extends BaseActivity {
         labelEdit.setTextSize(12 * Ui.getFontScale(this));
         labelEdit.setSingleLine(true);
         labelEdit.setInputType(InputType.TYPE_CLASS_TEXT);
-        labelEdit.setBackground(Ui.stroke(Ui.CARD, Ui.LINE, 9, this));
-        labelEdit.setPadding(dp(8), dp(6), dp(8), dp(6));
+        labelEdit.setBackground(Ui.stroke(Ui.CARD, Ui.LINE, 11, this));
+        labelEdit.setPadding(dp(10), dp(7), dp(10), dp(7));
         content.addView(labelEdit, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        content.addView(sectionTitle("响铃方式"));
-        LinearLayout ringRow = Ui.card(this, 8);
-        ringRow.setOrientation(LinearLayout.HORIZONTAL);
-        ringRow.setGravity(Gravity.CENTER_VERTICAL);
-        content.addView(ringRow);
-        TextView ringLabel = Ui.text(this, "铃声", 11, Ui.TEXT);
-        ringLabel.setLayoutParams(new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        ringRow.addView(ringLabel);
-        SwitchView soundSw = new SwitchView(this, alarm.sound);
-        soundSw.setOnChange(new SwitchView.OnChange() {
-            @Override public void onChange(boolean checked) {
-                alarm.sound = checked;
+        // ---------- 声音 ----------
+        content.addView(Ui.section(this, Lang.tr("声音")));
+        LinearLayout soundCard = Ui.card(this, 0);
+        content.addView(soundCard);
+        soundValue = Ui.text(this, "", 10, Ui.SUB);
+        soundCard.addView(soundRow(Lang.tr("铃声"), soundValue, new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                pickSound();
             }
-        });
-        ringRow.addView(soundSw);
+        }));
 
-        LinearLayout vibRow = Ui.card(this, 8);
-        vibRow.setOrientation(LinearLayout.HORIZONTAL);
-        vibRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        vlp.topMargin = dp(5);
-        content.addView(vibRow, vlp);
-        TextView vibLabel = Ui.text(this, "震动", 11, Ui.TEXT);
+        soundCard.addView(Ui.divider(this));
+        LinearLayout vibRow = Ui.row(this);
+        vibRow.setPadding(dp(10), dp(7), dp(9), dp(7));
+        TextView vibLabel = Ui.text(this, Lang.tr("震动"), 11, Ui.TEXT);
         vibLabel.setLayoutParams(new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         vibRow.addView(vibLabel);
@@ -180,13 +179,57 @@ public class AlarmEditActivity extends BaseActivity {
             }
         });
         vibRow.addView(vibSw);
+        soundCard.addView(vibRow);
 
-        content.addView(sectionTitle("稍后提醒"));
+        soundCard.addView(Ui.divider(this));
+        LinearLayout fadeRow = Ui.row(this);
+        fadeRow.setPadding(dp(10), dp(7), dp(9), dp(7));
+        LinearLayout fadeTexts = Ui.col(this);
+        fadeTexts.setLayoutParams(new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        fadeTexts.addView(Ui.text(this, Lang.tr("音量渐强"), 11, Ui.TEXT));
+        fadeTexts.addView(Ui.text(this, Lang.tr("由轻到响，20 秒升到最大"), 8.5f, Ui.SUB));
+        fadeRow.addView(fadeTexts);
+        SwitchView fadeSw = new SwitchView(this, alarm.fade);
+        fadeSw.setOnChange(new SwitchView.OnChange() {
+            @Override public void onChange(boolean checked) {
+                alarm.fade = checked;
+            }
+        });
+        fadeRow.addView(fadeSw);
+        soundCard.addView(fadeRow);
+
+        // ---------- 响铃时长 ----------
+        content.addView(Ui.section(this, Lang.tr("响铃时长")));
+        LinearLayout timeoutRow = Ui.row(this);
+        content.addView(timeoutRow);
+        int[] outs = {0, 5, 10, 15, 30};
+        for (final int min : outs) {
+            TextView chip = Ui.chip(this, min == 0 ? Lang.tr("一直响")
+                    : Lang.f("%d 分钟", min));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(27), 1);
+            lp.rightMargin = dp(3);
+            timeoutRow.addView(chip, lp);
+            timeoutChips.add(chip);
+            chip.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    alarm.timeout = min;
+                    refreshTimeout();
+                }
+            });
+        }
+        timeoutHint = Ui.text(this, Lang.tr("到时间自动停止响铃，避免吵到别人"), 8.5f, Ui.SUB);
+        timeoutHint.setPadding(dp(2), dp(4), 0, 0);
+        content.addView(timeoutHint);
+
+        // ---------- 稍后提醒 ----------
+        content.addView(Ui.section(this, Lang.tr("稍后提醒")));
         LinearLayout snoozeRow = Ui.row(this);
         content.addView(snoozeRow);
-        for (final int min : new int[]{5, 10, 15}) {
+        int[] sns = {5, 10, 15, 30};
+        for (final int min : sns) {
             TextView chip = Ui.chip(this, Lang.f("%d 分钟", min));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(26), 1);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(27), 1);
             lp.rightMargin = dp(3);
             snoozeRow.addView(chip, lp);
             snoozeChips.add(chip);
@@ -197,28 +240,27 @@ public class AlarmEditActivity extends BaseActivity {
                 }
             });
         }
-        refreshSnooze();
 
         if (!isNew) {
-            TextView del = Ui.bold(this, "删除闹钟", 12, Ui.RED);
+            TextView del = Ui.bold(this, Lang.tr("删除闹钟"), 12, Ui.RED);
             del.setGravity(Gravity.CENTER);
             del.setPadding(0, dp(10), 0, dp(10));
-            del.setBackground(Ui.stroke(Ui.CARD, Ui.LINE, 10, this));
+            del.setBackground(Ui.stroke(Ui.CARD, Ui.LINE, 12, this));
             LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            dlp.topMargin = dp(12);
+            dlp.topMargin = dp(16);
             content.addView(del, dlp);
             del.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
-                    Lang.builder(AlarmEditActivity.this).setTitle("删除闹钟")
-                            .setMessage("确定删除这个闹钟？")
-                            .setPositiveButton("删除", new android.content.DialogInterface.OnClickListener() {
+                    Lang.builder(AlarmEditActivity.this).setTitle(Lang.tr("删除闹钟"))
+                            .setMessage(Lang.tr("确定删除这个闹钟？"))
+                            .setPositiveButton(Lang.tr("删除"), new android.content.DialogInterface.OnClickListener() {
                                 @Override public void onClick(android.content.DialogInterface d, int w) {
                                     alarm.delete();
                                     finish();
                                 }
                             })
-                            .setNegativeButton("取消", null)
+                            .setNegativeButton(Lang.tr("取消"), null)
                             .show();
                 }
             });
@@ -226,19 +268,66 @@ public class AlarmEditActivity extends BaseActivity {
 
         updateTime();
         refreshDays();
+        refreshTimeout();
+        refreshSnooze();
+        refreshSound();
     }
 
-    private void refreshSnooze() {
-        int[] values = {5, 10, 15};
-        for (int i = 0; i < snoozeChips.size() && i < values.length; i++) {
-            Ui.selectChip(snoozeChips.get(i), alarm.snooze == values[i], this);
+    private LinearLayout soundRow(String label, TextView value, View.OnClickListener click) {
+        LinearLayout row = Ui.row(this);
+        row.setPadding(dp(10), dp(8), dp(9), dp(8));
+        TextView t = Ui.text(this, label, 11, Ui.TEXT);
+        t.setLayoutParams(new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        row.addView(t);
+        row.addView(value);
+        TextView arrow = Ui.text(this, "›", 15, Ui.LINE);
+        arrow.setPadding(dp(5), 0, 0, 0);
+        row.addView(arrow);
+        row.setOnClickListener(click);
+        return row;
+    }
+
+    private void pickSound() {
+        Intent i = new Intent(this, RingtoneActivity.class);
+        startActivityForResult(i, REQ_SOUND);
+    }
+
+    @Override protected void onActivityResult(int req, int result, Intent data) {
+        super.onActivityResult(req, result, data);
+        if (req != REQ_SOUND || result != RESULT_OK || data == null) return;
+        String uri = data.getStringExtra(RingtoneActivity.EXTRA_URI);
+        String name = data.getStringExtra(RingtoneActivity.EXTRA_NAME);
+        alarm.soundUri = uri == null ? "" : uri;
+        alarm.soundName = name == null ? "" : name;
+        alarm.sound = true;
+        refreshSound();
+    }
+
+    private void refreshSound() {
+        if (soundValue == null) return;
+        if (!alarm.sound) soundValue.setText(Lang.tr("静音"));
+        else if (alarm.soundName == null || alarm.soundName.isEmpty())
+            soundValue.setText(Lang.tr("系统默认"));
+        else soundValue.setText(alarm.soundName);
+    }
+
+    private void refreshTimeout() {
+        int[] outs = {0, 5, 10, 15, 30};
+        for (int i = 0; i < timeoutChips.size() && i < outs.length; i++) {
+            Ui.selectChip(timeoutChips.get(i), alarm.timeout == outs[i], this);
+        }
+        if (timeoutHint != null) {
+            timeoutHint.setText(alarm.timeout == 0 ? Lang.tr("会一直响，需要手动停止")
+                    : Lang.tr("到时间自动停止响铃，避免吵到别人"));
         }
     }
 
-    private TextView sectionTitle(String s) {
-        TextView t = Ui.text(this, s, 9, Ui.SUB);
-        t.setPadding(0, dp(11), 0, dp(4));
-        return t;
+    private void refreshSnooze() {
+        int[] values = {5, 10, 15, 30};
+        for (int i = 0; i < snoozeChips.size() && i < values.length; i++) {
+            Ui.selectChip(snoozeChips.get(i), alarm.snooze == values[i], this);
+        }
     }
 
     /** [−] 单位 [+] 一组加减控件。 */
@@ -266,10 +355,10 @@ public class AlarmEditActivity extends BaseActivity {
     }
 
     private TextView stepButton(String label) {
-        TextView t = Ui.bold(this, label, 20, Ui.ACCENT);
+        TextView t = Ui.bold(this, label, 19, Ui.ACCENT);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(Ui.stroke(Ui.CARD, Ui.LINE, 10, this));
-        t.setLayoutParams(new LinearLayout.LayoutParams(dp(32), dp(34)));
+        t.setBackground(Ui.stroke(Ui.CARD, Ui.LINE, 11, this));
+        t.setLayoutParams(new LinearLayout.LayoutParams(dp(34), dp(34)));
         return t;
     }
 
@@ -304,7 +393,7 @@ public class AlarmEditActivity extends BaseActivity {
         alarm.enabled = true;
         alarm.save();
         if (!AlarmScheduler.canExact(this)) {
-            Ui.toast(this, "精确闹钟权限未开启，响铃可能不准时");
+            Ui.toast(this, Lang.tr("精确闹钟权限未开启，响铃可能不准时"));
         }
         long next = TimeU.nextAlarm(alarm.hour, alarm.minute, alarm.mask, System.currentTimeMillis());
         if (next > 0) {

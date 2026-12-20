@@ -342,9 +342,160 @@ public final class Ui {
 
     public static LinearLayout card(Context c, float padDp) {
         LinearLayout l = col(c);
-        l.setBackground(glass(c, 14));
+        l.setBackground(glass(c, 16));
         int p = dp(c, padDp);
         l.setPadding(p, p, p, p);
         return l;
+    }
+
+    // ---------------------- 统一页面骨架 ----------------------
+
+    public static LinearLayout page(Context c) {
+        LinearLayout l = col(c);
+        l.setPadding(dp(c, 10), dp(c, 2), dp(c, 10), dp(c, 10));
+        return l;
+    }
+
+    /** 大标题 + 副标题 + 右侧圆形图标按钮。 */
+    public static LinearLayout header(Context c, String title, String sub, View... actions) {
+        LinearLayout bar = row(c);
+        bar.setPadding(dp(c, 2), dp(c, 6), dp(c, 2), dp(c, 7));
+        LinearLayout texts = col(c);
+        texts.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        TextView t = bold(c, title, 17, TEXT);
+        t.setIncludeFontPadding(false);
+        texts.addView(t);
+        if (sub != null && !sub.isEmpty()) {
+            TextView s = text(c, sub, 9.5f, SUB);
+            s.setPadding(0, dp(c, 3), 0, 0);
+            texts.addView(s);
+        }
+        bar.addView(texts);
+        if (actions != null) {
+            for (View a : actions) {
+                if (a == null) continue;
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(c, 30), dp(c, 30));
+                lp.leftMargin = dp(c, 6);
+                bar.addView(a, lp);
+            }
+        }
+        return bar;
+    }
+
+    /** 圆形浅底图标按钮。 */
+    public static View iconAction(Context c, int icon, int color, final Runnable click) {
+        final android.widget.FrameLayout box = new android.widget.FrameLayout(c);
+        box.setBackground(stroke(ACCENT_SOFT, 0x00000000, 15, c));
+        Ic ic = new Ic(c, icon, dp(c, 16), color);
+        android.widget.FrameLayout.LayoutParams ilp =
+                new android.widget.FrameLayout.LayoutParams(dp(c, 16), dp(c, 16));
+        ilp.gravity = Gravity.CENTER;
+        box.addView(ic, ilp);
+        if (click != null) {
+            box.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    click.run();
+                }
+            });
+        }
+        return box;
+    }
+
+    /** 信息小方块：小标签 + 数值。 */
+    public static LinearLayout tile(Context c, String label, String value, int dotColor) {
+        LinearLayout l = col(c);
+        l.setBackground(glass(c, 13));
+        int p = dp(c, 9);
+        l.setPadding(p, dp(c, 7), p, dp(c, 8));
+        LinearLayout head = row(c);
+        if (dotColor != 0) {
+            View dot = new View(c);
+            dot.setBackground(round(dotColor, 3, c));
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(c, 5), dp(c, 5));
+            dlp.rightMargin = dp(c, 5);
+            head.addView(dot, dlp);
+        }
+        head.addView(text(c, label, 8.5f, SUB));
+        l.addView(head);
+        TextView v = bold(c, value == null ? "" : value, 11.5f, TEXT);
+        v.setPadding(0, dp(c, 3), 0, 0);
+        l.addView(v);
+        return l;
+    }
+
+    /** 设置项：标题 + 当前值 + 箭头。 */
+    public static LinearLayout settingRow(Context c, String title, String value, View.OnClickListener click) {
+        LinearLayout row = row(c);
+        int ph = dp(c, 11);
+        row.setPadding(ph, dp(c, 9), dp(c, 8), dp(c, 9));
+        TextView t = text(c, title, 11, TEXT);
+        t.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        row.addView(t);
+        TextView v = text(c, value == null ? "" : value, 10, SUB);
+        v.setMaxLines(1);
+        row.addView(v);
+        TextView arrow = text(c, "›", 15, LINE);
+        arrow.setPadding(dp(c, 6), 0, dp(c, 2), 0);
+        row.addView(arrow);
+        if (click != null) row.setOnClickListener(click);
+        return row;
+    }
+
+    /** 分段控件按钮。 */
+    public static TextView segment(Context c, String label) {
+        TextView t = text(c, label, 10.5f, SUB);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, dp(c, 7), 0, dp(c, 7));
+        t.setBackground(stroke(CARD, LINE, 11, c));
+        return t;
+    }
+
+    public static void selectSegment(TextView t, boolean selected, Context c) {
+        if (t == null) return;
+        if (selected) {
+            t.setTextColor(Color.WHITE);
+            t.setBackground(round(ACCENT, 11, c));
+            t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        } else {
+            t.setTextColor(SUB);
+            t.setBackground(stroke(CARD, LINE, 11, c));
+            t.setTypeface(android.graphics.Typeface.DEFAULT);
+        }
+        FontManager.apply(t);
+    }
+
+    /** 小节标题。 */
+    public static TextView section(Context c, String s) {
+        TextView t = text(c, s, 9, SUB);
+        t.setPadding(dp(c, 3), dp(c, 12), 0, dp(c, 5));
+        return t;
+    }
+
+    /** 等宽大数字（时间、倒计时）。 */
+    public static TextView number(Context c, String s, float size, int color) {
+        TextView t = bold(c, s, size, color);
+        t.setTypeface(android.graphics.Typeface.create("monospace", android.graphics.Typeface.BOLD));
+        t.setIncludeFontPadding(false);
+        FontManager.apply(t);
+        return t;
+    }
+
+    /** 圆角提示条。 */
+    public static TextView notice(Context c, String s, int color) {
+        TextView t = text(c, s, 9, color);
+        t.setPadding(dp(c, 9), dp(c, 6), dp(c, 9), dp(c, 6));
+        t.setBackground(stroke(isLight() ? 0xFFFFFFFF : 0xFF141C25, LINE, 11, c));
+        return t;
+    }
+
+    public static LinearLayout.LayoutParams margin(LinearLayout.LayoutParams lp, float top) {
+        lp.topMargin = dp(App.get(), top);
+        return lp;
+    }
+
+    public static View hgap(Context c, float w) {
+        View v = new View(c);
+        v.setLayoutParams(lp(dp(c, w), 1));
+        return v;
     }
 }

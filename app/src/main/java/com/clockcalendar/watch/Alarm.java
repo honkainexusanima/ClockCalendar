@@ -19,6 +19,14 @@ public class Alarm {
     public boolean enabled = true;
     public boolean vibrate = true;
     public boolean sound = true;
+    /** 自定义铃声 Uri，空表示系统默认闹铃。 */
+    public String soundUri = "";
+    /** 铃声显示名。 */
+    public String soundName = "";
+    /** 响铃自动停止的分钟数，0 表示一直响。 */
+    public int timeout = 10;
+    /** 音量渐强。 */
+    public boolean fade = true;
     public int snooze = 5;
 
     public Alarm() {}
@@ -49,6 +57,10 @@ public class Alarm {
             o.put("enabled", enabled);
             o.put("vibrate", vibrate);
             o.put("sound", sound);
+            o.put("soundUri", soundUri == null ? "" : soundUri);
+            o.put("soundName", soundName == null ? "" : soundName);
+            o.put("timeout", timeout);
+            o.put("fade", fade);
             o.put("snooze", snooze);
         } catch (Exception ignored) {
         }
@@ -66,6 +78,10 @@ public class Alarm {
         a.enabled = o.optBoolean("enabled", true);
         a.vibrate = o.optBoolean("vibrate", true);
         a.sound = o.optBoolean("sound", true);
+        a.soundUri = o.optString("soundUri", "");
+        a.soundName = o.optString("soundName", "");
+        a.timeout = o.optInt("timeout", 10);
+        a.fade = o.optBoolean("fade", true);
         a.snooze = o.optInt("snooze", 5);
         return a;
     }
@@ -122,6 +138,18 @@ public class Alarm {
         }
         saveAll(list);
         AlarmScheduler.cancel(App.get(), this);
+    }
+
+    /** 距离下次响铃的剩余时间文案，未启用返回空。 */
+    public String untilText() {
+        if (!enabled) return "";
+        long t = TimeU.nextAlarm(hour, minute, mask, System.currentTimeMillis());
+        if (t <= 0) return "";
+        long d = t - System.currentTimeMillis();
+        if (d < 3600000L) return Lang.f("%d 分钟后", Math.max(1, d / 60000));
+        long h = d / 3600000L;
+        if (h < 24) return Lang.f("%d 小时后", h);
+        return Lang.f("%d 天后", h / 24);
     }
 
     public boolean hasRepeat() {

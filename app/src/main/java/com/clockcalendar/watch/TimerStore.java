@@ -68,6 +68,15 @@ public final class TimerStore {
         startService(c);
     }
 
+    /** 运行中加时。 */
+    public static void extend(Context c, long ms) {
+        if (!running()) return;
+        long e = endAt() + ms;
+        Prefs.setLong("timer_end", e);
+        Prefs.setLong("timer_total", Math.max(ms, total() + ms));
+        AlarmScheduler.scheduleTimer(c, e);
+    }
+
     public static void reset(Context c) {
         Prefs.setLong("timer_end", 0);
         Prefs.setLong("timer_paused", 0);

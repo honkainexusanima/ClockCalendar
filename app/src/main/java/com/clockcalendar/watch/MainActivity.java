@@ -58,10 +58,15 @@ public class MainActivity extends BaseActivity {
         root.addView(content, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
 
+        View topLine = new View(this);
+        topLine.setBackgroundColor(Ui.LINE);
+        root.addView(topLine, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(0.5f))));
+
         nav = Ui.row(this);
-        nav.setBackgroundColor(Ui.isLight() ? 0xFFF7FAFD : 0xFF0D141C);
+        nav.setBackground(Ui.isLight() ? Ui.round(0xFFF7FAFD, 0, this) : Ui.round(0xFF0D141C, 0, this));
         root.addView(nav, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(46)));
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(52)));
 
         pages.add(new ClockPage(this));
         pages.add(new CalendarPage(this));
@@ -76,12 +81,12 @@ public class MainActivity extends BaseActivity {
             final int pos = i;
             LinearLayout item = Ui.col(this);
             item.setGravity(Gravity.CENTER);
-            item.setPadding(0, dp(4), 0, dp(2));
-            Ic ic = new Ic(this, icons[i], dp(19), Ui.SUB);
-            LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(dp(19), dp(19));
+            item.setPadding(0, dp(3), 0, dp(2));
+            Ic ic = new Ic(this, icons[i], dp(18), Ui.SUB);
+            LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(dp(18), dp(18));
             ip.gravity = Gravity.CENTER_HORIZONTAL;
             item.addView(ic, ip);
-            TextView label = Ui.text(this, labels[i], 9, Ui.SUB);
+            TextView label = Ui.text(this, labels[i], 8.5f, Ui.SUB);
             label.setGravity(Gravity.CENTER);
             item.addView(label);
             item.setOnClickListener(new View.OnClickListener() {
@@ -98,12 +103,12 @@ public class MainActivity extends BaseActivity {
         {
             LinearLayout item = Ui.col(this);
             item.setGravity(Gravity.CENTER);
-            item.setPadding(0, dp(4), 0, dp(2));
-            Ic ic = new Ic(this, Ic.GEAR, dp(19), Ui.SUB);
-            LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(dp(19), dp(19));
+            item.setPadding(0, dp(3), 0, dp(2));
+            Ic ic = new Ic(this, Ic.GEAR, dp(18), Ui.SUB);
+            LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(dp(18), dp(18));
             ip.gravity = Gravity.CENTER_HORIZONTAL;
             item.addView(ic, ip);
-            TextView label = Ui.text(this, Lang.tr("设置"), 9, Ui.SUB);
+            TextView label = Ui.text(this, Lang.tr("设置"), 8.5f, Ui.SUB);
             label.setGravity(Gravity.CENTER);
             item.addView(label);
             item.setOnClickListener(new View.OnClickListener() {
@@ -131,9 +136,9 @@ public class MainActivity extends BaseActivity {
         if (AlarmScheduler.canExact(this)) return;
         if (Prefs.getBool("asked_exact", false)) return;
         Prefs.setBool("asked_exact", true);
-        Lang.builder(this).setTitle("精确闹钟")
-                .setMessage("为了闹钟和日程准时提醒，需要允许「闹钟和提醒」权限。")
-                .setPositiveButton("去设置", new android.content.DialogInterface.OnClickListener() {
+        Lang.builder(this).setTitle(Lang.tr("精确闹钟"))
+                .setMessage(Lang.tr("为了闹钟和日程准时提醒，需要允许「闹钟和提醒」权限。"))
+                .setPositiveButton(Lang.tr("去设置"), new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int w) {
                         try {
                             android.content.Intent i = new android.content.Intent(
@@ -144,7 +149,7 @@ public class MainActivity extends BaseActivity {
                         }
                     }
                 })
-                .setNegativeButton("以后", null)
+                .setNegativeButton(Lang.tr("以后"), null)
                 .show();
     }
 
@@ -159,6 +164,11 @@ public class MainActivity extends BaseActivity {
             boolean sel = k == i;
             ic.setColor(sel ? Ui.ACCENT : Ui.SUB);
             label.setTextColor(sel ? Ui.ACCENT : Ui.SUB);
+            item.setBackground(sel ? Ui.round(Ui.ACCENT_SOFT, 13, this) : null);
+            LinearLayout.LayoutParams il = (LinearLayout.LayoutParams) item.getLayoutParams();
+            il.topMargin = dp(sel ? 5 : 5);
+            il.bottomMargin = dp(5);
+            item.setLayoutParams(il);
         }
         pages.get(i).onShow();
     }
@@ -168,7 +178,8 @@ public class MainActivity extends BaseActivity {
         return Lang.code() + "|" + Prefs.get("theme", "dark") + "|" + Prefs.get("font_scale", "")
                 + "|" + Prefs.get("font_family", "system") + "|" + Prefs.get("font_path", "")
                 + "|" + Prefs.getBool("time24", true) + "|" + Prefs.getInt("week_start", 0)
-                + "|" + Prefs.getBool("show_seconds", true);
+                + "|" + Prefs.getBool("show_seconds", true)
+                + "|" + Prefs.get("clock_style", "dial");
     }
 
     @Override protected void onResume() {

@@ -26,6 +26,10 @@ public class Event {
     public boolean writeSystem;
     /** 写入系统日历后返回的事件 id，用于更新/删除。 */
     public long sysId;
+    /** 颜色索引 0 默认 / 1 蓝 / 2 绿 / 3 橙 / 4 红 / 5 紫。 */
+    public int color;
+    /** 写入的系统日历 id，0 表示默认日历。 */
+    public long calendarId;
 
     public Event() {}
 
@@ -43,6 +47,18 @@ public class Event {
             return TimeU.hm(App.get(), start) + " – " + TimeU.hm(App.get(), end);
         }
         return TimeU.hm(App.get(), start);
+    }
+
+    /** 颜色索引对应的色值。 */
+    public int colorValue() {
+        switch (color) {
+            case 1: return 0xFF4EA1FF;
+            case 2: return 0xFF3ECF8E;
+            case 3: return 0xFFF3A44B;
+            case 4: return 0xFFFF6B6B;
+            case 5: return 0xFF9B86FF;
+            default: return 0xFFF3C56B;
+        }
     }
 
     public String subText() {
@@ -65,6 +81,8 @@ public class Event {
             o.put("note", note == null ? "" : note);
             o.put("writeSystem", writeSystem);
             o.put("sysId", sysId);
+            o.put("color", color);
+            o.put("calendarId", calendarId);
         } catch (Exception ignored) {
         }
         return o;
@@ -83,6 +101,8 @@ public class Event {
         e.note = o.optString("note", "");
         e.writeSystem = o.optBoolean("writeSystem", false);
         e.sysId = o.optLong("sysId", 0);
+        e.color = o.optInt("color", 0);
+        e.calendarId = o.optLong("calendarId", 0);
         return e;
     }
 

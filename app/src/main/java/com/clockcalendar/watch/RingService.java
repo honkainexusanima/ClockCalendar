@@ -57,15 +57,19 @@ public class RingService extends Service {
         boolean sound = intent == null || intent.getBooleanExtra("sound", true);
         boolean vibrate = intent == null || intent.getBooleanExtra("vibrate", true);
         int snooze = intent == null ? 5 : intent.getIntExtra("snooze", 5);
+        String soundUri = intent == null ? "" : intent.getStringExtra("soundUri");
+        int timeoutMin = intent == null ? 10 : intent.getIntExtra("timeout", 10);
+        boolean fade = intent == null || intent.getBooleanExtra("fade", true);
 
-        startForeground(NOTIF_ID, buildNotification(kind, id, label, snooze));
+        startForeground(NOTIF_ID, buildNotification(kind, id, label, snooze, timeoutMin));
         acquireWake();
         ringing = true;
-        if (sound) play();
+        if (sound) play(soundUri, fade);
         if (vibrate) startVibrate();
-        openRingActivity(kind, id, label, snooze);
+        openRingActivity(kind, id, label, snooze, timeoutMin);
         handler.removeCallbacks(timeout);
-        handler.postDelayed(timeout, 5 * 60 * 1000L);
+        long limit = timeoutMin <= 0 ? 60L * 60000L : timeoutMin * 60000L;
+        handler.postDelayed(timeout, limit);
         return START_STICKY;
     }
 
@@ -75,12 +79,13 @@ public class RingService extends Service {
         super.onDestroy();
     }
 
-    private Notification buildNotification(String kind, int id, String label, int snooze) {
+    private Notification buildNotification(String kind, int id, String label, int snooze, int timeout) {
         Intent ring = new Intent(this, RingActivity.class);
         ring.putExtra("kind", kind);
         ring.putExtra("id", id);
         ring.putExtra("label", label);
         ring.putExtra("snooze", snooze);
+        ring.putExtra("timeout", timeout);
         ring.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent full = Notify.activity(this, RingActivity.class, 40000 + (id % 1000), ring,
                 PendingIntent.FLAG_UPDATE_CURRENT);
@@ -104,13 +109,14 @@ public class RingService extends Service {
         return b.build();
     }
 
-    private void openRingActivity(String kind, int id, String label, int snooze) {
+    private void openRingActivity(String kind, int id, String label, int snooze, int timeout) {
         try {
             Intent i = new Intent(this, RingActivity.class);
             i.putExtra("kind", kind);
             i.putExtra("id", id);
             i.putExtra("label", label);
             i.putExtra("snooze", snooze);
+            i.putExtra("timeout", timeout);
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
                     | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
             startActivity(i);
@@ -129,13 +135,21 @@ public class RingService extends Service {
         }
     }
 
-    private void play() {
+    private void play(String customUri, final boolean fade) {
         try {
             if (player != null) {
                 if (player.isPlaying()) return;
                 player.release();
             }
-            Uri uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+            Uri uri = null;
+            if (customUri != null && !customUri.isEmpty()) {
+                try {
+                    uri = Uri.parse(customUri);
+                } catch (Throwable ignored) {
+                    uri = null;
+                }
+            }
+            if (uri == null) uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
             if (uri == null) uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
             if (uri == null) uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
             if (uri == null) return;
@@ -152,13 +166,31 @@ public class RingService extends Service {
             player.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
                 @Override public void onPrepared(MediaPlayer mp) {
                     try {
+                        if (fade) mp.setVolume(0.12f, 0.12f);
                         mp.start();
+                        if (fade) rampVolume(mp, 0.12f);
                     } catch (Throwable ignored) {
                     }
                 }
             });
             player.prepareAsync();
         } catch (Throwable ignored) {
+        }
+    }
+
+    /** 20 秒内把音量从 12% 渐增到 100%。 */
+    private void rampVolume(final MediaPlayer mp, final float from) {
+        final int steps = 20;
+        for (int i = 1; i <= steps; i++) {
+            final float v = from + (1f - from) * i / steps;
+            handler.postDelayed(new Runnable() {
+                @Override public void run() {
+                    try {
+                        if (player == mp && mp.isPlaying()) mp.setVolume(v, v);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }, i * 1000L);
         }
     }
 

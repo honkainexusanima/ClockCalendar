@@ -20,6 +20,11 @@ public class Ic extends View {
     public static final int RIGHT = 7;
     public static final int CHECK = 8;
     public static final int TRASH = 9;
+    public static final int SEARCH = 10;
+    public static final int MOON = 11;
+    public static final int WORLD = 12;
+    public static final int MUSIC = 13;
+    public static final int BELL_OFF = 14;
 
     private final int type;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -136,6 +141,50 @@ public class Ic extends View {
                 cv.drawLine(cx - r * 0.9f, cy - r * 0.55f, cx + r * 0.9f, cy - r * 0.55f, paint);
                 cv.drawLine(cx - r * 0.3f, cy - r * 0.55f, cx - r * 0.3f, cy - r * 0.85f, paint);
                 cv.drawLine(cx + r * 0.3f, cy - r * 0.55f, cx + r * 0.3f, cy - r * 0.85f, paint);
+                break;
+            }
+            case SEARCH: {
+                cv.drawCircle(cx - r * 0.18f, cy - r * 0.18f, r * 0.72f, paint);
+                cv.drawLine(cx + r * 0.36f, cy + r * 0.36f, cx + r * 0.92f, cy + r * 0.92f, paint);
+                break;
+            }
+            case MOON: {
+                Path p = new Path();
+                p.addArc(new RectF(cx - r, cy - r, cx + r, cy + r), 60, 240);
+                p.arcTo(new RectF(cx - r * 0.62f, cy - r * 1.1f, cx + r * 1.35f, cy + r * 0.86f), 300, -240);
+                p.close();
+                paint.setStyle(Paint.Style.FILL);
+                cv.drawPath(p, paint);
+                break;
+            }
+            case WORLD: {
+                cv.drawCircle(cx, cy, r, paint);
+                cv.drawOval(new RectF(cx - r * 1.05f, cy - r * 0.55f, cx + r * 1.05f, cy + r * 0.55f), paint);
+                cv.drawLine(cx - r, cy, cx + r, cy, paint);
+                cv.drawLine(cx, cy - r, cx, cy + r, paint);
+                break;
+            }
+            case MUSIC: {
+                paint.setStyle(Paint.Style.FILL);
+                cv.drawCircle(cx - r * 0.42f, cy + r * 0.55f, r * 0.34f, paint);
+                cv.drawCircle(cx + r * 0.62f, cy + r * 0.30f, r * 0.34f, paint);
+                paint.setStyle(Paint.Style.STROKE);
+                cv.drawLine(cx - r * 0.10f, cy + r * 0.55f, cx - r * 0.10f, cy - r * 0.72f, paint);
+                cv.drawLine(cx + r * 0.94f, cy + r * 0.30f, cx + r * 0.94f, cy - r * 0.95f, paint);
+                cv.drawLine(cx - r * 0.10f, cy - r * 0.72f, cx + r * 0.94f, cy - r * 0.95f, paint);
+                break;
+            }
+            case BELL_OFF: {
+                Path p = new Path();
+                p.moveTo(cx - r * 0.85f, cy + r * 0.55f);
+                p.lineTo(cx - r * 0.62f, cy + r * 0.30f);
+                p.lineTo(cx - r * 0.62f, cy - r * 0.15f);
+                p.quadTo(cx, cy - r * 1.35f, cx + r * 0.62f, cy - r * 0.15f);
+                p.lineTo(cx + r * 0.62f, cy + r * 0.30f);
+                p.lineTo(cx + r * 0.85f, cy + r * 0.55f);
+                p.close();
+                cv.drawPath(p, paint);
+                cv.drawLine(cx - r * 1.0f, cy - r * 0.95f, cx + r * 1.0f, cy + r * 0.95f, paint);
                 break;
             }
             default:

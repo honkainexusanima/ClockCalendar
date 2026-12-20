@@ -90,10 +90,45 @@ public final class SystemCalendar {
         return -1;
     }
 
+    /** 系统日历条目。 */
+    public static final class Cal {
+        public long id;
+        public String name = "";
+        public int color;
+    }
+
+    /** 列出所有可写日历。 */
+    public static List<Cal> calendars(Context c) {
+        List<Cal> out = new ArrayList<>();
+        if (!readOnlyPermission(c)) return out;
+        Cursor cur = null;
+        try {
+            String[] proj = {CalendarContract.Calendars._ID, CalendarContract.Calendars.CALENDAR_DISPLAY_NAME,
+                    CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL,
+                    CalendarContract.Calendars.CALENDAR_COLOR};
+            cur = c.getContentResolver().query(CalendarContract.Calendars.CONTENT_URI, proj,
+                    CalendarContract.Calendars.VISIBLE + "=1", null, null);
+            if (cur != null) {
+                while (cur.moveToNext()) {
+                    if (cur.getInt(2) < CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR) continue;
+                    Cal cal = new Cal();
+                    cal.id = cur.getLong(0);
+                    cal.name = cur.getString(1) == null ? "" : cur.getString(1);
+                    cal.color = cur.getInt(3);
+                    out.add(cal);
+                }
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            if (cur != null) try { cur.close(); } catch (Throwable ignored) {}
+        }
+        return out;
+    }
+
     /** 写入系统日历，成功返回事件 id，失败返回 -1。 */
     public static long write(Context c, Event e) {
         if (!hasPermission(c)) return -1;
-        long cal = writableCalendar(c);
+        long cal = e.calendarId > 0 ? e.calendarId : writableCalendar(c);
         if (cal < 0) return -1;
         try {
             ContentValues v = new ContentValues();
@@ -106,6 +141,10 @@ public final class SystemCalendar {
             v.put(CalendarContract.Events.ALL_DAY, e.allDay ? 1 : 0);
             v.put(CalendarContract.Events.EVENT_TIMEZONE, TimeZone.getDefault().getID());
             v.put(CalendarContract.Events.HAS_ALARM, e.reminder >= 0 ? 1 : 0);
+            try {
+                v.put(CalendarContract.Events.EVENT_COLOR, e.colorValue());
+            } catch (Throwable ignored) {
+            }
             if (e.repeat == 1) v.put(CalendarContract.Events.RRULE, "FREQ=DAILY");
             else if (e.repeat == 2) v.put(CalendarContract.Events.RRULE, "FREQ=WEEKLY");
             else if (e.repeat == 3) v.put(CalendarContract.Events.RRULE, "FREQ=MONTHLY");

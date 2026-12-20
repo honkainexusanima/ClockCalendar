@@ -120,6 +120,17 @@ public final class TimeU {
         return String.format(Locale.US, "%02d:%02d", m, s);
     }
 
+    /** 秒表用：mm:ss.cc，超过一小时为 h:mm:ss.cc。 */
+    public static String clockCs(long ms) {
+        long total = Math.max(0, ms);
+        long h = total / 3600000L;
+        long m = (total % 3600000L) / 60000L;
+        long sec = (total % 60000L) / 1000L;
+        long cs = (total % 1000L) / 10L;
+        if (h > 0) return String.format(Locale.US, "%d:%02d:%02d.%02d", h, m, sec, cs);
+        return String.format(Locale.US, "%02d:%02d.%02d", m, sec, cs);
+    }
+
     /** 2026年12月20日 / Dec 20, 2026。 */
     public static String date(Context c, long ms) {
         int y = year(ms), m = month1(ms), d = day(ms);

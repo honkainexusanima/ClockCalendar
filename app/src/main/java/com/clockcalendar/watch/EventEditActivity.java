@@ -13,21 +13,26 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 
-/** 日程编辑：标题、日期时间、全天、重复、提醒与写入系统日历。 */
+/** 日程编辑：标题、时间、全天、提醒（含自定义）、重复、颜色、写入系统日历、备注。 */
 public class EventEditActivity extends BaseActivity {
     private Event event;
     private boolean isNew;
+
     private TextView dateText;
     private TextView timeText;
     private TextView repeatHint;
     private TextView systemHint;
+    private TextView calendarValue;
+    private TextView customReminderValue;
     private EditText titleEdit;
     private EditText noteEdit;
     private SwitchView allDaySw;
     private SwitchView systemSw;
+    private LinearLayout customReminderRow;
 
     private final List<TextView> reminderChips = new ArrayList<>();
     private final List<TextView> repeatChips = new ArrayList<>();
+    private final List<android.widget.FrameLayout> colorDots = new ArrayList<>();
     private static final int[] REMINDERS = {-1, 0, 5, 10, 30, 60, 1440};
     private static final int[] REPEATS = {0, 1, 2, 3, 4};
 
@@ -42,8 +47,9 @@ public class EventEditActivity extends BaseActivity {
             long now = System.currentTimeMillis();
             int hour = TimeU.hour(now) + 1;
             if (hour > 23) hour = 23;
-            int minute = TimeU.sameDay(day, now) ? 0 : 0;
-            event = Event.create(TimeU.at(TimeU.year(base), TimeU.month1(base), TimeU.day(base), hour, minute));
+            int minute = TimeU.sameDay(day, now) ? (TimeU.minute(now) / 15) * 15 : 0;
+            event = Event.create(TimeU.at(TimeU.year(base), TimeU.month1(base), TimeU.day(base),
+                    hour, minute));
             event.reminder = 10;
         }
         buildUi();
@@ -55,10 +61,10 @@ public class EventEditActivity extends BaseActivity {
         setContentView(root);
 
         LinearLayout bar = Ui.row(this);
-        bar.setPadding(dp(8), dp(6), dp(8), dp(2));
+        bar.setPadding(dp(10), dp(8), dp(10), dp(4));
         root.addView(bar);
 
-        TextView cancel = Ui.text(this, "取消", 12, Ui.SUB);
+        TextView cancel = Ui.text(this, Lang.tr("取消"), 12, Ui.SUB);
         cancel.setPadding(dp(4), dp(4), dp(4), dp(4));
         cancel.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -67,14 +73,14 @@ public class EventEditActivity extends BaseActivity {
         });
         bar.addView(cancel);
 
-        TextView title = Ui.bold(this, isNew ? "新建日程" : "编辑日程", 13, Ui.TEXT);
+        TextView title = Ui.bold(this, isNew ? Lang.tr("新建日程") : Lang.tr("编辑日程"), 13, Ui.TEXT);
         title.setGravity(Gravity.CENTER);
         title.setLayoutParams(new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         bar.addView(title);
 
-        TextView save = Ui.bold(this, "保存", 12, Ui.ACCENT);
-        save.setPadding(dp(4), dp(4), dp(4), dp(4));
+        TextView save = Ui.bold(this, Lang.tr("保存"), 12, Ui.ACCENT);
+        save.setPadding(dp(6), dp(4), dp(4), dp(4));
         save.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 saveAndExit();
@@ -87,91 +93,68 @@ public class EventEditActivity extends BaseActivity {
         root.addView(scroll, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
 
-        LinearLayout content = Ui.col(this);
-        content.setPadding(dp(10), dp(2), dp(10), dp(10));
+        LinearLayout content = Ui.page(this);
         scroll.addView(content);
 
+        // ---------- 标题 ----------
+        LinearLayout titleCard = Ui.card(this, 10);
+        content.addView(titleCard);
         titleEdit = new EditText(this);
         titleEdit.setText(event.title);
-        titleEdit.setHint(Lang.tr("标题"));
+        titleEdit.setHint(Lang.tr("添加标题"));
         titleEdit.setHintTextColor(Ui.SUB);
         titleEdit.setTextColor(Ui.TEXT);
         titleEdit.setTextSize(14 * Ui.getFontScale(this));
         titleEdit.setSingleLine(true);
         titleEdit.setInputType(InputType.TYPE_CLASS_TEXT);
         titleEdit.setBackgroundColor(0x00000000);
-        titleEdit.setPadding(0, dp(6), 0, dp(6));
-        content.addView(titleEdit, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        titleEdit.setPadding(0, dp(2), 0, dp(2));
+        titleCard.addView(titleEdit);
+        titleCard.addView(Ui.text(this, Lang.tr("标题"), 8, Ui.SUB));
 
-        View line = Ui.divider(this);
-        content.addView(line, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(0.6f)));
+        // ---------- 时间 ----------
+        content.addView(Ui.section(this, Lang.tr("时间")));
+        LinearLayout timeCard = Ui.card(this, 0);
+        content.addView(timeCard);
 
-        // 日期
         LinearLayout dateRow = Ui.row(this);
-        content.addView(dateRow);
-        TextView prev = Ui.bold(this, "‹", 20, Ui.ACCENT);
-        prev.setGravity(Gravity.CENTER);
-        prev.setLayoutParams(new LinearLayout.LayoutParams(dp(26), dp(30)));
-        prev.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                shiftDate(-1);
-            }
-        });
-        dateRow.addView(prev);
-
-        dateText = Ui.text(this, "", 12, Ui.TEXT);
+        dateRow.setPadding(dp(6), dp(6), dp(6), dp(6));
+        timeCard.addView(dateRow);
+        dateRow.addView(navButton("‹", new Runnable() {
+            @Override public void run() { shiftDate(-1); }
+        }, -1));
+        dateText = Ui.text(this, "", 11.5f, Ui.TEXT);
         dateText.setGravity(Gravity.CENTER);
         dateText.setLayoutParams(new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         dateRow.addView(dateText);
+        dateRow.addView(navButton("›", new Runnable() {
+            @Override public void run() { shiftDate(1); }
+        }, 1));
 
-        TextView next = Ui.bold(this, "›", 20, Ui.ACCENT);
-        next.setGravity(Gravity.CENTER);
-        next.setLayoutParams(new LinearLayout.LayoutParams(dp(26), dp(30)));
-        next.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                shiftDate(1);
-            }
-        });
-        dateRow.addView(next);
+        timeCard.addView(Ui.divider(this));
 
-        // 时间
         LinearLayout timeRow = Ui.row(this);
-        content.addView(timeRow);
-        TextView prevT = Ui.bold(this, "−", 18, Ui.ACCENT);
-        prevT.setGravity(Gravity.CENTER);
-        prevT.setLayoutParams(new LinearLayout.LayoutParams(dp(26), dp(30)));
-        prevT.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                shiftTime(-15);
-            }
-        });
-        timeRow.addView(prevT);
-
-        timeText = Ui.text(this, "", 13, Ui.TEXT);
+        timeRow.setPadding(dp(6), dp(6), dp(6), dp(6));
+        timeCard.addView(timeRow);
+        timeRow.addView(navButton("−", new Runnable() {
+            @Override public void run() { shiftTime(-15); }
+        }, -2));
+        timeText = Ui.text(this, "", 12, Ui.TEXT);
         timeText.setGravity(Gravity.CENTER);
         timeText.setLayoutParams(new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         timeRow.addView(timeText);
+        timeRow.addView(navButton("+", new Runnable() {
+            @Override public void run() { shiftTime(15); }
+        }, 1));
 
-        TextView nextT = Ui.bold(this, "+", 18, Ui.ACCENT);
-        nextT.setGravity(Gravity.CENTER);
-        nextT.setLayoutParams(new LinearLayout.LayoutParams(dp(26), dp(30)));
-        nextT.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                shiftTime(15);
-            }
-        });
-        timeRow.addView(nextT);
+        timeCard.addView(Ui.divider(this));
 
-        // 全天
-        LinearLayout allDayRow = Ui.card(this, 8);
-        allDayRow.setOrientation(LinearLayout.HORIZONTAL);
-        allDayRow.setGravity(Gravity.CENTER_VERTICAL);
-        content.addView(allDayRow);
-        TextView allDayLabel = Ui.text(this, "全天", 11, Ui.TEXT);
+        LinearLayout allDayRow = Ui.row(this);
+        allDayRow.setPadding(dp(11), dp(7), dp(9), dp(7));
+        timeCard.addView(allDayRow);
+        TextView allDayLabel = Ui.text(this, Lang.tr("全天"), 11, Ui.TEXT);
         allDayLabel.setLayoutParams(new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         allDayRow.addView(allDayLabel);
@@ -190,18 +173,18 @@ public class EventEditActivity extends BaseActivity {
         });
         allDayRow.addView(allDaySw);
 
-        // 提醒
-        content.addView(sectionTitle("提醒"));
+        // ---------- 提醒 ----------
+        content.addView(Ui.section(this, Lang.tr("提醒")));
         LinearLayout remRow = Ui.row(this);
         remRow.setGravity(Gravity.CENTER);
         content.addView(remRow);
         for (int i = 0; i < REMINDERS.length; i++) {
             final int value = REMINDERS[i];
             String label = value < 0 ? Lang.tr("不提醒") : (value == 0 ? Lang.tr("准时")
-                    : (value < 60 ? Lang.f("%d 分钟前", value)
-                    : (value < 1440 ? Lang.f("%d 小时前", value / 60) : Lang.f("%d 天前", value / 1440))));
+                    : (value < 60 ? Lang.f("%d 分", value)
+                    : (value < 1440 ? Lang.f("%d 小时", value / 60) : Lang.tr("1 天"))));
             TextView chip = Ui.chip(this, label);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(24), 1);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(26), 1);
             lp.rightMargin = dp(2);
             chip.setTextSize(8.5f * Ui.getFontScale(this));
             remRow.addView(chip, lp);
@@ -214,14 +197,38 @@ public class EventEditActivity extends BaseActivity {
             });
         }
 
-        // 重复
-        content.addView(sectionTitle("重复"));
+        customReminderRow = Ui.row(this);
+        customReminderRow.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams crlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        crlp.topMargin = dp(5);
+        content.addView(customReminderRow, crlp);
+        customReminderRow.addView(Ui.text(this, Lang.tr("自定义"), 9, Ui.SUB));
+        customReminderRow.addView(stepChip("−5", new Runnable() {
+            @Override public void run() {
+                event.reminder = Math.max(0, (event.reminder < 0 ? 0 : event.reminder) - 5);
+                refreshChips();
+            }
+        }));
+        customReminderValue = Ui.bold(this, "", 10, Ui.ACCENT);
+        customReminderValue.setGravity(Gravity.CENTER);
+        customReminderValue.setLayoutParams(new LinearLayout.LayoutParams(dp(58), dp(26)));
+        customReminderRow.addView(customReminderValue);
+        customReminderRow.addView(stepChip("+5", new Runnable() {
+            @Override public void run() {
+                event.reminder = (event.reminder < 0 ? 0 : event.reminder) + 5;
+                refreshChips();
+            }
+        }));
+
+        // ---------- 重复 ----------
+        content.addView(Ui.section(this, Lang.tr("重复")));
         LinearLayout repRow = Ui.row(this);
         repRow.setGravity(Gravity.CENTER);
         content.addView(repRow);
         for (final int rep : REPEATS) {
             TextView chip = Ui.chip(this, TimeU.repeatLabel(rep));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(24), 1);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(26), 1);
             lp.rightMargin = dp(2);
             chip.setTextSize(9f * Ui.getFontScale(this));
             repRow.addView(chip, lp);
@@ -233,20 +240,48 @@ public class EventEditActivity extends BaseActivity {
                 }
             });
         }
-        repeatHint = Ui.text(this, "", 9, Ui.SUB);
-        repeatHint.setPadding(0, dp(3), 0, 0);
+        repeatHint = Ui.text(this, "", 8.5f, Ui.SUB);
+        repeatHint.setPadding(dp(2), dp(4), 0, 0);
         content.addView(repeatHint);
 
-        // 系统日历
-        content.addView(sectionTitle("系统日历"));
-        LinearLayout sysRow = Ui.card(this, 8);
-        sysRow.setOrientation(LinearLayout.HORIZONTAL);
-        sysRow.setGravity(Gravity.CENTER_VERTICAL);
-        content.addView(sysRow);
+        // ---------- 颜色 ----------
+        content.addView(Ui.section(this, Lang.tr("颜色")));
+        LinearLayout colors = Ui.row(this);
+        content.addView(colors);
+        int[] palette = {0xFFF3C56B, 0xFF4EA1FF, 0xFF3ECF8E, 0xFFF3A44B, 0xFFFF6B6B, 0xFF9B86FF};
+        for (int i = 0; i < palette.length; i++) {
+            final int idx = i;
+            android.widget.FrameLayout dot = new android.widget.FrameLayout(this);
+            dot.setBackground(Ui.stroke(palette[i], 0x33FFFFFF, 11, this));
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(0, dp(26), 1);
+            dlp.rightMargin = dp(4);
+            colors.addView(dot, dlp);
+            android.widget.FrameLayout.LayoutParams clp =
+                    new android.widget.FrameLayout.LayoutParams(dp(12), dp(12));
+            clp.gravity = Gravity.CENTER;
+            dot.addView(new Ic(this, Ic.CHECK, dp(12), 0xFFFFFFFF), clp);
+            dot.getChildAt(0).setVisibility(View.GONE);
+            colorDots.add(dot);
+            dot.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    event.color = idx;
+                    refreshColors();
+                }
+            });
+        }
+
+        // ---------- 系统日历 ----------
+        content.addView(Ui.section(this, Lang.tr("系统日历")));
+        LinearLayout sysCard = Ui.card(this, 0);
+        content.addView(sysCard);
+
+        LinearLayout sysRow = Ui.row(this);
+        sysRow.setPadding(dp(11), dp(8), dp(9), dp(8));
+        sysCard.addView(sysRow);
         LinearLayout sysCol = Ui.col(this);
         sysCol.setLayoutParams(new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        sysCol.addView(Ui.text(this, "同时写入系统日历", 10, Ui.TEXT));
+        sysCol.addView(Ui.text(this, Lang.tr("同时写入系统日历"), 11, Ui.TEXT));
         systemHint = Ui.text(this, "", 8, Ui.SUB);
         sysCol.addView(systemHint);
         sysRow.addView(sysCol);
@@ -258,7 +293,7 @@ public class EventEditActivity extends BaseActivity {
                             Manifest.permission.WRITE_CALENDAR}, 31);
                     systemSw.setChecked(false);
                     event.writeSystem = false;
-                    systemHint.setText("需要日历权限");
+                    systemHint.setText(Lang.tr("需要日历权限"));
                     return;
                 }
                 event.writeSystem = checked;
@@ -267,8 +302,27 @@ public class EventEditActivity extends BaseActivity {
         });
         sysRow.addView(systemSw);
 
-        // 备注
-        content.addView(sectionTitle("备注"));
+        sysCard.addView(Ui.divider(this));
+        LinearLayout calRow = Ui.row(this);
+        calRow.setPadding(dp(11), dp(9), dp(8), dp(9));
+        sysCard.addView(calRow);
+        TextView calLabel = Ui.text(this, Lang.tr("写入日历"), 11, Ui.TEXT);
+        calLabel.setLayoutParams(new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        calRow.addView(calLabel);
+        calendarValue = Ui.text(this, "", 9.5f, Ui.SUB);
+        calRow.addView(calendarValue);
+        TextView arrow = Ui.text(this, "›", 15, Ui.LINE);
+        arrow.setPadding(dp(5), 0, 0, 0);
+        calRow.addView(arrow);
+        calRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                chooseCalendar();
+            }
+        });
+
+        // ---------- 备注 ----------
+        content.addView(Ui.section(this, Lang.tr("备注")));
         noteEdit = new EditText(this);
         noteEdit.setText(event.note);
         noteEdit.setHint(Lang.tr("备注"));
@@ -277,31 +331,31 @@ public class EventEditActivity extends BaseActivity {
         noteEdit.setTextSize(11 * Ui.getFontScale(this));
         noteEdit.setMinLines(2);
         noteEdit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        noteEdit.setBackground(Ui.stroke(Ui.CARD, Ui.LINE, 9, this));
-        noteEdit.setPadding(dp(8), dp(6), dp(8), dp(6));
+        noteEdit.setBackground(Ui.stroke(Ui.CARD, Ui.LINE, 12, this));
+        noteEdit.setPadding(dp(10), dp(7), dp(10), dp(7));
         content.addView(noteEdit, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         if (!isNew && !event.system) {
-            TextView del = Ui.bold(this, "删除日程", 12, Ui.RED);
+            TextView del = Ui.bold(this, Lang.tr("删除日程"), 12, Ui.RED);
             del.setGravity(Gravity.CENTER);
             del.setPadding(0, dp(10), 0, dp(10));
-            del.setBackground(Ui.stroke(Ui.CARD, Ui.LINE, 10, this));
+            del.setBackground(Ui.stroke(Ui.CARD, Ui.LINE, 12, this));
             LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            dlp.topMargin = dp(12);
+            dlp.topMargin = dp(16);
             content.addView(del, dlp);
             del.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
-                    Lang.builder(EventEditActivity.this).setTitle("删除日程")
-                            .setMessage("确定删除这个日程？")
-                            .setPositiveButton("删除", new android.content.DialogInterface.OnClickListener() {
+                    Lang.builder(EventEditActivity.this).setTitle(Lang.tr("删除日程"))
+                            .setMessage(Lang.tr("确定删除这个日程？"))
+                            .setPositiveButton(Lang.tr("删除"), new android.content.DialogInterface.OnClickListener() {
                                 @Override public void onClick(android.content.DialogInterface d, int w) {
                                     event.delete();
                                     finish();
                                 }
                             })
-                            .setNegativeButton("取消", null)
+                            .setNegativeButton(Lang.tr("取消"), null)
                             .show();
                 }
             });
@@ -309,18 +363,96 @@ public class EventEditActivity extends BaseActivity {
 
         refreshTexts();
         refreshChips();
+        refreshColors();
+        refreshCalendarValue();
     }
 
-    private TextView sectionTitle(String s) {
-        TextView t = Ui.text(this, s, 9, Ui.SUB);
-        t.setPadding(0, dp(10), 0, dp(3));
+    private View navButton(String label, final Runnable click, int dir) {
+        LinearLayout box = Ui.row(this);
+        box.setGravity(Gravity.CENTER);
+        box.setLayoutParams(new LinearLayout.LayoutParams(dp(30), dp(30)));
+        TextView t = Ui.bold(this, label, dir <= -2 ? 18 : 20, Ui.ACCENT);
+        t.setGravity(Gravity.CENTER);
+        box.addView(t, new LinearLayout.LayoutParams(dp(30), dp(30)));
+        box.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                click.run();
+            }
+        });
+        return box;
+    }
+
+    private TextView stepChip(String label, final Runnable click) {
+        TextView t = Ui.chip(this, label);
+        t.setGravity(Gravity.CENTER);
+        t.setLayoutParams(new LinearLayout.LayoutParams(dp(42), dp(26)));
+        t.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                click.run();
+            }
+        });
         return t;
+    }
+
+    private void refreshCalendarValue() {
+        if (calendarValue == null) return;
+        if (!SystemCalendar.readOnlyPermission(this)) {
+            calendarValue.setText(Lang.tr("需要日历权限"));
+            return;
+        }
+        if (event.calendarId <= 0) {
+            calendarValue.setText(Lang.tr("默认日历"));
+            return;
+        }
+        for (SystemCalendar.Cal cal : SystemCalendar.calendars(this)) {
+            if (cal.id == event.calendarId) {
+                calendarValue.setText(cal.name);
+                return;
+            }
+        }
+        calendarValue.setText(Lang.tr("默认日历"));
+    }
+
+    private void chooseCalendar() {
+        if (!SystemCalendar.readOnlyPermission(this)) {
+            ask(new String[]{Manifest.permission.READ_CALENDAR,
+                    Manifest.permission.WRITE_CALENDAR}, 31);
+            return;
+        }
+        final List<SystemCalendar.Cal> cals = SystemCalendar.calendars(this);
+        if (cals.isEmpty()) {
+            Ui.toast(this, Lang.tr("系统里没有可写日历"));
+            return;
+        }
+        String[] names = new String[cals.size() + 1];
+        names[0] = Lang.tr("默认日历");
+        for (int i = 0; i < cals.size(); i++) names[i + 1] = cals.get(i).name;
+        int checked = 0;
+        for (int i = 0; i < cals.size(); i++) if (cals.get(i).id == event.calendarId) checked = i + 1;
+        Lang.builder(this).setTitle(Lang.tr("写入日历"))
+                .setSingleChoiceItems(names, checked, new android.content.DialogInterface.OnClickListener() {
+                    @Override public void onClick(android.content.DialogInterface d, int which) {
+                        event.calendarId = which == 0 ? 0 : cals.get(which - 1).id;
+                        d.dismiss();
+                        refreshCalendarValue();
+                    }
+                })
+                .setNegativeButton(Lang.tr("取消"), null)
+                .show();
     }
 
     private void refreshChips() {
         int[] reminders = {-1, 0, 5, 10, 30, 60, 1440};
+        boolean preset = false;
         for (int i = 0; i < reminderChips.size() && i < reminders.length; i++) {
-            Ui.selectChip(reminderChips.get(i), event.reminder == reminders[i], this);
+            boolean sel = event.reminder == reminders[i];
+            if (sel) preset = true;
+            Ui.selectChip(reminderChips.get(i), sel, this);
+        }
+        if (customReminderValue != null) {
+            if (event.reminder < 0) customReminderValue.setText(Lang.tr("不提醒"));
+            else if (event.reminder == 0) customReminderValue.setText(Lang.tr("准时"));
+            else customReminderValue.setText(Lang.f("%d 分", event.reminder));
         }
         for (int i = 0; i < repeatChips.size() && i < REPEATS.length; i++) {
             Ui.selectChip(repeatChips.get(i), event.repeat == REPEATS[i], this);
@@ -332,20 +464,30 @@ public class EventEditActivity extends BaseActivity {
         }
     }
 
+    private void refreshColors() {
+        for (int i = 0; i < colorDots.size(); i++) {
+            android.widget.FrameLayout dot = colorDots.get(i);
+            dot.setAlpha(event.color == i ? 1f : 0.55f);
+            dot.getChildAt(0).setVisibility(event.color == i ? View.VISIBLE : View.GONE);
+        }
+    }
+
     private void refreshTexts() {
-        dateText.setText(TimeU.dateWeek(this, event.start));
-        timeText.setText(event.allDay ? Lang.tr("全天") : TimeU.hm(this, event.start)
-                + (event.end > event.start ? " – " + TimeU.hm(this, event.end) : ""));
-        if (allDaySw.isChecked() != event.allDay) allDaySw.setChecked(event.allDay);
+        if (dateText != null) dateText.setText(TimeU.dateWeek(this, event.start));
+        if (timeText != null) {
+            timeText.setText(event.allDay ? Lang.tr("全天") : TimeU.hm(this, event.start)
+                    + (event.end > event.start ? " – " + TimeU.hm(this, event.end) : ""));
+        }
+        if (allDaySw != null && allDaySw.isChecked() != event.allDay) allDaySw.setChecked(event.allDay);
         if (systemHint != null) {
             if (!SystemCalendar.readOnlyPermission(this)) {
-                systemHint.setText("需要日历权限");
+                systemHint.setText(Lang.tr("需要日历权限"));
             } else if (!SystemCalendar.writable(this)) {
-                systemHint.setText("系统里没有可写日历");
+                systemHint.setText(Lang.tr("系统里没有可写日历"));
             } else if (event.sysId > 0) {
-                systemHint.setText("已写入系统日历");
+                systemHint.setText(Lang.tr("已写入系统日历"));
             } else {
-                systemHint.setText("写入后由系统提醒");
+                systemHint.setText(Lang.tr("写入后由系统提醒"));
             }
         }
     }
@@ -382,7 +524,7 @@ public class EventEditActivity extends BaseActivity {
         if (event.end <= event.start) event.end = event.start + 1800000L;
         event.save();
         if (event.writeSystem && event.sysId <= 0) {
-            Ui.toast(this, "已保存，但系统日历写入失败（请检查日历权限）");
+            Ui.toast(this, Lang.tr("已保存，但系统日历写入失败（请检查日历权限）"));
         }
         finish();
     }
@@ -391,11 +533,12 @@ public class EventEditActivity extends BaseActivity {
         super.onRequestPermissionsResult(code, perms, grant);
         if (code == 31) {
             boolean ok = SystemCalendar.hasPermission(this);
-            if (ok) {
+            if (ok && systemSw != null) {
                 event.writeSystem = true;
                 systemSw.setChecked(true);
             }
             refreshTexts();
+            refreshCalendarValue();
         }
     }
 }

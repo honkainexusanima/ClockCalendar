@@ -60,6 +60,7 @@ public class RingActivity extends Activity {
         final int id = getIntent().getIntExtra("id", 0);
         final String label = getIntent().getStringExtra("label");
         final int snooze = getIntent().getIntExtra("snooze", 5);
+        final int timeout = getIntent().getIntExtra("timeout", 10);
         final boolean timer = RingService.KIND_TIMER.equals(kind);
         final Alarm alarm = timer ? null : Alarm.byId(id);
 
@@ -93,7 +94,17 @@ public class RingActivity extends Activity {
                     + " · " + TimeU.daysLabel(alarm.mask), 11, 0xFF6F8398);
             when.setGravity(Gravity.CENTER);
             info.addView(when);
+            if (!alarm.soundName.isEmpty()) {
+                TextView rn = Ui.text(this, alarm.soundName, 9, 0xFF54697C);
+                rn.setGravity(Gravity.CENTER);
+                info.addView(rn);
+            }
         }
+        TextView auto = Ui.text(this, timeout <= 0 ? Lang.tr("会一直响，需要手动停止")
+                : Lang.f("%d 分钟后自动停止", timeout), 9, 0xFF54697C);
+        auto.setGravity(Gravity.CENTER);
+        auto.setPadding(0, Ui.dp(this, 10), 0, 0);
+        info.addView(auto);
         root.addView(info);
 
         LinearLayout btns = Ui.row(this);

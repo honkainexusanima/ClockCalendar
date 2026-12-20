@@ -153,7 +153,7 @@ public class MainActivity extends BaseActivity {
                 .show();
     }
 
-    /** 跳到日历页并切到指定视图（0 月 / 1 议程 / 2 待办）。 */
+    /** 跳到日历页并切到指定视图（0 月 / 1 周 / 2 日 / 3 年 / 4 议程 / 5 待办）。 */
     public void openCalendar(int mode) {
         switchTo(1);
         try {
@@ -190,7 +190,8 @@ public class MainActivity extends BaseActivity {
                 + "|" + Prefs.get("font_family", "system") + "|" + Prefs.get("font_path", "")
                 + "|" + Prefs.getBool("time24", true) + "|" + Prefs.getInt("week_start", 0)
                 + "|" + Prefs.getBool("show_seconds", true)
-                + "|" + Prefs.get("clock_style", "dial");
+                + "|" + Prefs.get("clock_style", "dial")
+                + "|" + Prefs.get("night_mode", "off") + "|" + Ui.nightActive();
     }
 
     @Override protected void onResume() {
@@ -211,9 +212,16 @@ public class MainActivity extends BaseActivity {
         Ui.MAIN.removeCallbacks(ticker);
     }
 
+    private int sigTicks;
+
     private final Runnable ticker = new Runnable() {
         @Override public void run() {
             if (!pages.isEmpty()) pages.get(index).tick();
+            // 每 30 秒检查一次：夜间模式定时切换、语言/主题变化时自动重建界面
+            if (++sigTicks % 30 == 0 && !uiSignature().equals(builtSig)) {
+                recreate();
+                return;
+            }
             Ui.MAIN.postDelayed(this, 1000);
         }
     };

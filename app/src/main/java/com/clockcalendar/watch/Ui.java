@@ -61,10 +61,21 @@ public final class Ui {
         return light;
     }
 
+    /** 夜间模式：on 常开 / auto 22:00–7:00 / off 关闭。 */
+    public static boolean nightActive() {
+        String v = Prefs.get("night_mode", "off");
+        if ("on".equals(v)) return true;
+        if ("auto".equals(v)) {
+            int h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+            return h >= 22 || h < 7;
+        }
+        return false;
+    }
+
     public static void applyTheme(Context c) {
         String mode = Prefs.get("theme", "dark");
         boolean auto = "auto".equals(mode);
-        light = "light".equals(mode) || (auto && isSystemLight());
+        light = !nightActive() && ("light".equals(mode) || (auto && isSystemLight()));
         if (light) {
             BG = 0xFFF1F4F8;
             CARD = 0xFFFFFFFF;

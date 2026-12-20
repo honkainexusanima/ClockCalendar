@@ -51,6 +51,11 @@ public class SettingsActivity extends BaseActivity {
                 chooseTheme();
             }
         });
+        addRow(look, Lang.tr("夜间模式"), nightModeName(), new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                chooseNightMode();
+            }
+        });
         addRow(look, Lang.tr("语言"), Lang.name(), new View.OnClickListener() {
             @Override public void onClick(View v) {
                 chooseLanguage();
@@ -230,6 +235,31 @@ public class SettingsActivity extends BaseActivity {
             return n.isEmpty() ? Lang.tr("导入字体") : n;
         }
         return Lang.tr("系统默认");
+    }
+
+    private String nightModeName() {
+        String v = Prefs.get("night_mode", "off");
+        if ("on".equals(v)) return Lang.tr("常开");
+        if ("auto".equals(v)) return Lang.tr("自动 22:00–7:00");
+        return Lang.tr("关闭");
+    }
+
+    private void chooseNightMode() {
+        final String[] values = {"off", "on", "auto"};
+        String[] names = {Lang.tr("关闭"), Lang.tr("常开"), Lang.tr("自动 22:00–7:00")};
+        int checked = 0;
+        String cur = Prefs.get("night_mode", "off");
+        for (int i = 0; i < values.length; i++) if (values[i].equals(cur)) checked = i;
+        Lang.builder(this).setTitle(Lang.tr("夜间模式"))
+                .setSingleChoiceItems(names, checked, new android.content.DialogInterface.OnClickListener() {
+                    @Override public void onClick(android.content.DialogInterface d, int which) {
+                        Prefs.set("night_mode", values[which]);
+                        d.dismiss();
+                        refreshUi();
+                    }
+                })
+                .setNegativeButton(Lang.tr("取消"), null)
+                .show();
     }
 
     private String themeName() {

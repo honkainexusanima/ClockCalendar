@@ -3,6 +3,7 @@ package com.clockcalendar.watch;
 import android.content.Intent;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -21,11 +22,24 @@ public class CalendarPage extends MainActivity.Page {
     private TextView agendaTitle;
     private LinearLayout agendaList;
     private LinearLayout monthCard;
+    private LinearLayout agendaCard;
     private LinearLayout agendaAll;
     private TextView agendaAllTitle;
     private TextView segMonth;
+    private TextView segWeek;
+    private TextView segDay;
+    private TextView segYear;
     private TextView segAgenda;
     private TextView segTasks;
+    private LinearLayout weekCard;
+    private LinearLayout yearCard;
+    private LinearLayout yearRows;
+    private TextView yearTitle;
+    private int yearAnchor;
+    private LinearLayout dayNav;
+    private LinearLayout weekRows;
+    private TextView weekTitle;
+    private long weekAnchor;
     private LinearLayout tasksCard;
     private LinearLayout tasksList;
     private TextView tasksTitle;
@@ -61,8 +75,8 @@ public class CalendarPage extends MainActivity.Page {
                 }),
                 Ui.iconAction(host, Ic.PLUS, Ui.GOLD, new Runnable() {
                     @Override public void run() {
-                        if (mode == 2) addTask(selected);
-                        else addEvent(mode == 1 ? TimeU.startOfDay(System.currentTimeMillis()) : selected);
+                        if (mode == 5) addTask(selected);
+                        else addEvent(mode == 4 ? TimeU.startOfDay(System.currentTimeMillis()) : selected);
                     }
                 })));
 
@@ -72,32 +86,47 @@ public class CalendarPage extends MainActivity.Page {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         slp.bottomMargin = Ui.dp(host, 7);
         root.addView(seg, slp);
-        segMonth = Ui.segment(host, Lang.tr("月视图"));
+        segMonth = Ui.segment(host, Lang.tr("月"));
+        segWeek = Ui.segment(host, Lang.tr("周"));
+        segDay = Ui.segment(host, Lang.tr("日"));
+        segYear = Ui.segment(host, Lang.tr("年"));
         segAgenda = Ui.segment(host, Lang.tr("议程"));
         segTasks = Ui.segment(host, Lang.tr("待办"));
-        LinearLayout.LayoutParams s1 = new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1);
-        s1.rightMargin = Ui.dp(host, 3);
-        seg.addView(segMonth, s1);
-        LinearLayout.LayoutParams s2 = new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1);
-        s2.rightMargin = Ui.dp(host, 3);
-        seg.addView(segAgenda, s2);
-        seg.addView(segTasks, new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        TextView[] segs = {segMonth, segWeek, segDay, segYear, segAgenda, segTasks};
+        for (int i = 0; i < segs.length; i++) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+            if (i < segs.length - 1) lp.rightMargin = Ui.dp(host, 3);
+            seg.addView(segs[i], lp);
+        }
         segMonth.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 setMode(0);
             }
         });
-        segAgenda.setOnClickListener(new View.OnClickListener() {
+        segWeek.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 setMode(1);
             }
         });
-        segTasks.setOnClickListener(new View.OnClickListener() {
+        segDay.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 setMode(2);
+            }
+        });
+        segYear.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                setMode(3);
+            }
+        });
+        segAgenda.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                setMode(4);
+            }
+        });
+        segTasks.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                setMode(5);
             }
         });
 
@@ -173,8 +202,83 @@ public class CalendarPage extends MainActivity.Page {
         glp.topMargin = Ui.dp(host, 2);
         monthCard.addView(grid, glp);
 
+        // ---------------- 周视图 ----------------
+        weekCard = Ui.card(host, 8);
+        LinearLayout.LayoutParams wcp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        weekCard.setVisibility(View.GONE);
+        root.addView(weekCard, wcp);
+
+        LinearLayout weekBar = Ui.row(host);
+        weekCard.addView(weekBar);
+        weekBar.addView(iconArrow(Ic.LEFT, new Runnable() {
+            @Override public void run() {
+                shiftWeek(-1);
+            }
+        }));
+        weekTitle = Ui.bold(host, "", 11.5f, Ui.TEXT);
+        weekTitle.setGravity(Gravity.CENTER);
+        weekTitle.setLayoutParams(new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        weekBar.addView(weekTitle);
+        weekBar.addView(iconArrow(Ic.RIGHT, new Runnable() {
+            @Override public void run() {
+                shiftWeek(1);
+            }
+        }));
+
+        weekRows = Ui.col(host);
+        LinearLayout.LayoutParams wrlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        wrlp.topMargin = Ui.dp(host, 3);
+        weekCard.addView(weekRows, wrlp);
+
+        // ---------------- 日视图导航 ----------------
+        dayNav = Ui.row(host);
+        dayNav.setGravity(Gravity.CENTER_VERTICAL);
+        dayNav.setVisibility(View.GONE);
+        LinearLayout.LayoutParams dnp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        dnp.topMargin = Ui.dp(host, 2);
+        root.addView(dayNav, dnp);
+        dayNav.addView(iconArrow(Ic.LEFT, new Runnable() {
+            @Override public void run() {
+                shiftDay(-1);
+            }
+        }));
+
+        // ---------------- 年视图 ----------------
+        yearCard = Ui.card(host, 8);
+        LinearLayout.LayoutParams ycp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        ycp.topMargin = Ui.dp(host, 2);
+        yearCard.setVisibility(View.GONE);
+        root.addView(yearCard, ycp);
+        LinearLayout yearBar = Ui.row(host);
+        yearCard.addView(yearBar);
+        yearBar.addView(iconArrow(Ic.LEFT, new Runnable() {
+            @Override public void run() {
+                shiftYear(-1);
+            }
+        }));
+        yearTitle = Ui.bold(host, "", 13, Ui.TEXT);
+        yearTitle.setGravity(Gravity.CENTER);
+        yearTitle.setLayoutParams(new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        yearBar.addView(yearTitle);
+        yearBar.addView(iconArrow(Ic.RIGHT, new Runnable() {
+            @Override public void run() {
+                shiftYear(1);
+            }
+        }));
+        yearRows = Ui.col(host);
+        LinearLayout.LayoutParams yrlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        yrlp.topMargin = Ui.dp(host, 4);
+        yearCard.addView(yearRows, yrlp);
+
         // ---------------- 当天日程 ----------------
-        LinearLayout agendaCard = Ui.card(host, 9);
+        agendaCard = Ui.card(host, 9);
         LinearLayout.LayoutParams acp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         acp.topMargin = Ui.dp(host, 7);
@@ -268,18 +372,194 @@ public class CalendarPage extends MainActivity.Page {
     private void setMode(int m) {
         mode = m;
         if (monthCard != null) monthCard.setVisibility(m == 0 ? View.VISIBLE : View.GONE);
-        if (agendaAll != null) agendaAll.setVisibility(m == 1 ? View.VISIBLE : View.GONE);
-        if (agendaAllTitle != null) agendaAllTitle.setVisibility(m == 1 ? View.VISIBLE : View.GONE);
-        if (agendaList != null && agendaList.getParent() != null) {
-            ((View) agendaList.getParent()).setVisibility(m == 0 ? View.VISIBLE : View.GONE);
-        }
-        if (tasksCard != null) tasksCard.setVisibility(m == 2 ? View.VISIBLE : View.GONE);
+        if (weekCard != null) weekCard.setVisibility(m == 1 ? View.VISIBLE : View.GONE);
+        if (yearCard != null) yearCard.setVisibility(m == 3 ? View.VISIBLE : View.GONE);
+        if (dayNav != null) dayNav.setVisibility(m == 2 ? View.VISIBLE : View.GONE);
+        if (agendaAll != null) agendaAll.setVisibility(m == 4 ? View.VISIBLE : View.GONE);
+        if (agendaAllTitle != null) agendaAllTitle.setVisibility(m == 4 ? View.VISIBLE : View.GONE);
+        if (agendaCard != null) agendaCard.setVisibility(
+                m == 0 || m == 1 || m == 2 ? View.VISIBLE : View.GONE);
+        if (tasksCard != null) tasksCard.setVisibility(m == 5 ? View.VISIBLE : View.GONE);
         Ui.selectSegment(segMonth, m == 0, host);
-        Ui.selectSegment(segAgenda, m == 1, host);
-        Ui.selectSegment(segTasks, m == 2, host);
-        if (m == 1) refreshAgendaAll();
-        else if (m == 2) refreshTasks();
-        else refreshAll();
+        Ui.selectSegment(segWeek, m == 1, host);
+        Ui.selectSegment(segDay, m == 2, host);
+        Ui.selectSegment(segYear, m == 3, host);
+        Ui.selectSegment(segAgenda, m == 4, host);
+        Ui.selectSegment(segTasks, m == 5, host);
+        if (m == 0) refreshAll();
+        else if (m == 1) { refreshWeek(); refreshAgenda(); }
+        else if (m == 2) refreshAgenda();
+        else if (m == 3) refreshYear();
+        else if (m == 4) refreshAgendaAll();
+        else refreshTasks();
+    }
+
+    /** 日视图：前一天 / 后一天。 */
+    private void shiftDay(int dir) {
+        selected += dir * 86400000L;
+        refreshAgenda();
+        if (mode == 1) refreshWeek();
+    }
+
+    private void shiftYear(int dir) {
+        yearAnchor += dir;
+        refreshYear();
+    }
+
+    /** 年视图：12 个月及每月日程数量。 */
+    private void refreshYear() {
+        if (yearRows == null) return;
+        if (yearAnchor == 0) yearAnchor = TimeU.year(selected);
+        yearRows.removeAllViews();
+        yearTitle.setText(Lang.f("%d 年", yearAnchor));
+        // 一次性读出全部日程，避免逐日重复读文件
+        java.util.List<Event> allEv = Event.all();
+        int[] dayCount = new int[13];
+        for (int m = 1; m <= 12; m++) {
+            int days = TimeU.daysInMonth(yearAnchor, m);
+            for (int d = 1; d <= days; d++) {
+                long at = TimeU.at(yearAnchor, m, d, 0, 0);
+                for (int i = 0; i < allEv.size(); i++) {
+                    if (Event.occursOn(allEv.get(i), at)) {
+                        dayCount[m]++;
+                        break;
+                    }
+                }
+            }
+        }
+        for (int rowIdx = 0; rowIdx < 4; rowIdx++) {
+            LinearLayout row = Ui.row(host);
+            for (int col = 0; col < 3; col++) {
+                final int m = rowIdx * 3 + col + 1;
+                LinearLayout tile = Ui.col(host);
+                tile.setBackground(Ui.stroke(0, Ui.LINE, 11, host));
+                tile.setPadding(Ui.dp(host, 4), Ui.dp(host, 6), Ui.dp(host, 4), Ui.dp(host, 6));
+                LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0,
+                        LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+                tlp.rightMargin = col < 2 ? Ui.dp(host, 4) : 0;
+                tlp.bottomMargin = Ui.dp(host, 4);
+                tile.setLayoutParams(tlp);
+
+                TextView name = Ui.bold(host, Lang.month(m), 10.5f, Ui.TEXT);
+                name.setGravity(Gravity.CENTER);
+                tile.addView(name);
+                int n = dayCount[m];
+                TextView cnt = Ui.text(host, n == 0 ? Lang.tr("无日程") : Lang.f("%d 天有日程", n),
+                        8, n == 0 ? Ui.SUB : Ui.GOLD);
+                cnt.setGravity(Gravity.CENTER);
+                tile.addView(cnt);
+
+                tile.setOnClickListener(new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        selected = TimeU.at(yearAnchor, m, 1, 0, 0);
+                        grid.setMonth(yearAnchor, m);
+                        grid.setSelected(selected);
+                        weekAnchor = 0;
+                        setMode(0);
+                    }
+                });
+                row.addView(tile);
+            }
+            yearRows.addView(row);
+        }
+    }
+
+    /** 选中日所在周的周一 / 周日。 */
+    private long startOfWeek(long ms) {
+        long day = TimeU.startOfDay(ms);
+        int dow = TimeU.dow(day);
+        int offset = TimeU.weekStart() == java.util.Calendar.SUNDAY ? dow : (dow + 6) % 7;
+        return day - offset * 86400000L;
+    }
+
+    private void shiftWeek(int dir) {
+        if (weekAnchor == 0) weekAnchor = startOfWeek(selected);
+        weekAnchor += dir * 7 * 86400000L;
+        selected = weekAnchor;
+        refreshWeek();
+        refreshAgenda();
+    }
+
+    /** 周视图：一周 7 天，显示星期、农历、节假日与日程/待办数量。 */
+    private void refreshWeek() {
+        if (weekRows == null) return;
+        long today = TimeU.startOfDay(System.currentTimeMillis());
+        if (weekAnchor == 0) weekAnchor = startOfWeek(selected == 0 ? today : selected);
+        weekRows.removeAllViews();
+        weekTitle.setText(TimeU.dateShort(host, weekAnchor) + " – "
+                + TimeU.dateShort(host, weekAnchor + 6 * 86400000L)
+                + " · " + Lang.f("第 %d 周", TimeU.weekOfYear(weekAnchor)));
+
+        for (int i = 0; i < 7; i++) {
+            final long day = weekAnchor + i * 86400000L;
+            boolean isSel = TimeU.sameDay(day, selected);
+            boolean isToday = TimeU.sameDay(day, today);
+            LinearLayout row = Ui.row(host);
+            row.setPadding(Ui.dp(host, 7), Ui.dp(host, 5), Ui.dp(host, 7), Ui.dp(host, 5));
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            if (isSel) row.setBackground(Ui.round(Ui.ACCENT_SOFT, 11, host));
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            rlp.bottomMargin = Ui.dp(host, 1);
+            row.setLayoutParams(rlp);
+
+            LinearLayout left = Ui.col(host);
+            LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
+                    Ui.dp(host, 34), LinearLayout.LayoutParams.WRAP_CONTENT);
+            left.setLayoutParams(llp);
+            TextView wd = Ui.text(host, Lang.week(TimeU.dow(day)), 8, Ui.SUB);
+            left.addView(wd);
+            TextView dn = Ui.bold(host, String.valueOf(TimeU.day(day)), 15,
+                    isToday ? Ui.ACCENT : Ui.TEXT);
+            left.addView(dn);
+            row.addView(left);
+
+            LinearLayout mid = Ui.col(host);
+            mid.setLayoutParams(new LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+            Lunar.Date ld = Lunar.solar2lunar(TimeU.year(day), TimeU.month1(day), TimeU.day(day));
+            String hol = Holidays.offDay(day);
+            String work = Holidays.workDay(day);
+            String sub = Lang.tr(Lunar.shortLabel(ld));
+            if (!hol.isEmpty()) sub = Lang.tr(hol) + " · " + Lang.tr("放假");
+            else if (!work.isEmpty()) sub = Lang.tr(work) + " · " + Lang.tr("调休上班");
+            TextView lunar = Ui.text(host, sub, 8.5f, hol.isEmpty() ? Ui.SUB : Ui.RED);
+            lunar.setMaxLines(1);
+            mid.addView(lunar);
+            LinearLayout evRow = Ui.row(host);
+            int evN = Event.onDay(day).size();
+            int tkN = Task.pendingOn(day);
+            if (evN > 0) {
+                TextView ev = Ui.text(host, Lang.f("%d 个日程", evN), 8, Ui.GOLD);
+                evRow.addView(ev);
+            }
+            if (tkN > 0) {
+                TextView tk = Ui.text(host, (evN > 0 ? " · " : "") + Lang.f("%d 项待办", tkN), 8, Ui.GREEN);
+                evRow.addView(tk);
+            }
+            if (evN == 0 && tkN == 0) {
+                evRow.addView(Ui.text(host, Lang.tr("无日程"), 8, Ui.SUB));
+            }
+            mid.addView(evRow);
+            row.addView(mid);
+
+            row.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    selected = day;
+                    refreshWeek();
+                    refreshAgenda();
+                }
+            });
+            row.setOnLongClickListener(new View.OnLongClickListener() {
+                @Override public boolean onLongClick(View v) {
+                    selected = day;
+                    addEvent(day);
+                    return true;
+                }
+            });
+            weekRows.addView(row);
+            if (i < 6) weekRows.addView(Ui.divider(host));
+        }
     }
 
     private void shiftMonth(int dir) {
@@ -290,7 +570,6 @@ public class CalendarPage extends MainActivity.Page {
     @Override void onShow() {
         Ui.applyTheme(host);
         setMode(mode);
-        if (mode == 2) refreshTasks();
     }
 
     @Override void tick() {
@@ -302,7 +581,9 @@ public class CalendarPage extends MainActivity.Page {
         selected = TimeU.startOfDay(now);
         grid.setMonth(TimeU.year(now), TimeU.month1(now));
         grid.setSelected(selected);
+        weekAnchor = 0;
         afterMonthChange();
+        if (mode == 1) refreshWeek();
     }
 
     private void afterMonthChange() {
@@ -382,7 +663,7 @@ public class CalendarPage extends MainActivity.Page {
             row.addView(Ui.text(host, ">", 10, Ui.SUB));
             row.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
-                    setMode(2);
+                    setMode(5);
                 }
             });
             agendaList.addView(row);
@@ -682,97 +963,119 @@ public class CalendarPage extends MainActivity.Page {
         return card;
     }
 
-    /** 跳到指定年月日。 */
+    /** 跳到指定年月日：可直接输入，年份不设上下限（1–9999）。 */
     private void jumpDialog() {
-        final long[] pick = new long[] {selected};
+        final EditText[] eds = new EditText[3];
         LinearLayout box = Ui.col(host);
-        box.setPadding(Ui.dp(host, 14), Ui.dp(host, 8), Ui.dp(host, 14), 0);
-        final TextView[] labels = new TextView[3];
-        String[] titles = {Lang.tr("年"), Lang.tr("月"), Lang.tr("日")};
-        final int[] units = {0, 1, 2};
+        box.setPadding(Ui.dp(host, 12), Ui.dp(host, 4), Ui.dp(host, 12), 0);
+        String[] units = {Lang.tr("年"), Lang.tr("月"), Lang.tr("日")};
+        int[] init = {TimeU.year(selected), TimeU.month1(selected), TimeU.day(selected)};
         for (int i = 0; i < 3; i++) {
+            final int idx = i;
             LinearLayout row = Ui.row(host);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(0, Ui.dp(host, 5), 0, Ui.dp(host, 5));
-            final int idx = i;
+            row.setPadding(0, Ui.dp(host, 3), 0, Ui.dp(host, 3));
+
             TextView minus = Ui.chip(host, "−");
             minus.setGravity(Gravity.CENTER);
-            minus.setPadding(Ui.dp(host, 10), Ui.dp(host, 4), Ui.dp(host, 10), Ui.dp(host, 4));
+            minus.setPadding(Ui.dp(host, 9), Ui.dp(host, 4), Ui.dp(host, 9), Ui.dp(host, 4));
             minus.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) {
-                    pick[0] = shiftPick(pick[0], idx, -1);
-                    labels[idx].setText(fieldText(pick[0], idx));
-                }
+                @Override public void onClick(View v) { bumpYmd(eds, idx, -1); }
             });
             row.addView(minus);
-            TextView value = Ui.bold(host, fieldText(pick[0], i), 13, Ui.TEXT);
-            value.setGravity(Gravity.CENTER);
-            value.setLayoutParams(new LinearLayout.LayoutParams(0,
+
+            EditText ed = new EditText(host);
+            ed.setText(String.valueOf(init[i]));
+            ed.setTextColor(Ui.TEXT);
+            ed.setTextSize(13 * Ui.getFontScale(host));
+            ed.setGravity(Gravity.CENTER);
+            ed.setSingleLine(true);
+            ed.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+            ed.setBackgroundColor(0x00000000);
+            ed.setLayoutParams(new LinearLayout.LayoutParams(0,
                     LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-            labels[i] = value;
-            row.addView(value);
+            eds[i] = ed;
+            row.addView(ed);
+
             TextView plus = Ui.chip(host, "+");
             plus.setGravity(Gravity.CENTER);
-            plus.setPadding(Ui.dp(host, 10), Ui.dp(host, 4), Ui.dp(host, 10), Ui.dp(host, 4));
+            plus.setPadding(Ui.dp(host, 9), Ui.dp(host, 4), Ui.dp(host, 9), Ui.dp(host, 4));
             plus.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) {
-                    pick[0] = shiftPick(pick[0], idx, 1);
-                    labels[idx].setText(fieldText(pick[0], idx));
-                }
+                @Override public void onClick(View v) { bumpYmd(eds, idx, 1); }
             });
             row.addView(plus);
-            TextView unit = Ui.text(host, titles[i], 9.5f, Ui.SUB);
+
+            TextView unit = Ui.text(host, units[i], 9.5f, Ui.SUB);
             unit.setPadding(Ui.dp(host, 5), 0, 0, 0);
             row.addView(unit);
             box.addView(row);
         }
+        TextView hint = Ui.text(host, Lang.tr("可直接输入年份，如 2030 / 1980"), 8.5f, Ui.SUB);
+        hint.setPadding(Ui.dp(host, 2), Ui.dp(host, 4), 0, 0);
+        box.addView(hint);
+
         new android.app.AlertDialog.Builder(host)
                 .setTitle(Lang.tr("跳到日期"))
                 .setView(box)
                 .setPositiveButton(Lang.tr("确定"), new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int w) {
-                        selected = TimeU.startOfDay(pick[0]);
+                        int y = clampInt(readInt(eds[0], TimeU.year(selected)), 1, 9999);
+                        int m = clampInt(readInt(eds[1], TimeU.month1(selected)), 1, 12);
+                        int day = clampInt(readInt(eds[2], TimeU.day(selected)), 1, 31);
+                        long target = TimeU.at(y, m, day, 0, 0);
+                        selected = TimeU.startOfDay(target);
                         grid.setMonth(TimeU.year(selected), TimeU.month1(selected));
                         grid.setSelected(selected);
+                        weekAnchor = 0;
                         afterMonthChange();
+                        if (mode == 1) refreshWeek();
+                        refreshAgenda();
                     }
                 })
                 .setNegativeButton(Lang.tr("取消"), null)
                 .show();
     }
 
-    private long shiftPick(long ms, int field, int delta) {
-        int y = TimeU.year(ms), m = TimeU.month1(ms), d = TimeU.day(ms);
+    private int readInt(EditText e, int def) {
+        try {
+            String s = e.getText().toString().trim();
+            return s.isEmpty() ? def : Integer.parseInt(s);
+        } catch (Throwable x) {
+            return def;
+        }
+    }
+
+    private int clampInt(int v, int min, int max) {
+        return Math.max(min, Math.min(max, v));
+    }
+
+    /** 年 / 月 / 日步进，跨月跨年自动进位，年份范围 1–9999。 */
+    private void bumpYmd(EditText[] eds, int field, int delta) {
+        int y = clampInt(readInt(eds[0], 2026), 1, 9999);
+        int m = clampInt(readInt(eds[1], 1), 1, 12);
+        int d = clampInt(readInt(eds[2], 1), 1, 31);
         if (field == 0) {
-            y += delta;
-            int max = TimeU.daysInMonth(y, m);
-            if (d > max) d = max;
+            y = clampInt(y + delta, 1, 9999);
         } else if (field == 1) {
             m += delta;
-            if (m < 1) { m = 12; y--; }
-            if (m > 12) { m = 1; y++; }
-            int max = TimeU.daysInMonth(y, m);
-            if (d > max) d = max;
+            if (m < 1) { m = 12; y = clampInt(y - 1, 1, 9999); }
+            if (m > 12) { m = 1; y = clampInt(y + 1, 1, 9999); }
         } else {
-            d += delta;
             int max = TimeU.daysInMonth(y, m);
+            d += delta;
             if (d < 1) {
                 m--;
-                if (m < 1) { m = 12; y--; }
+                if (m < 1) { m = 12; y = clampInt(y - 1, 1, 9999); }
                 d = TimeU.daysInMonth(y, m);
             } else if (d > max) {
                 d = 1;
                 m++;
-                if (m > 12) { m = 1; y++; }
+                if (m > 12) { m = 1; y = clampInt(y + 1, 1, 9999); }
             }
         }
-        return TimeU.at(y, m, d, 0, 0);
-    }
-
-    private String fieldText(long ms, int field) {
-        if (field == 0) return String.valueOf(TimeU.year(ms));
-        if (field == 1) return Lang.month(TimeU.month1(ms));
-        return String.valueOf(TimeU.day(ms));
+        eds[0].setText(String.valueOf(y));
+        eds[1].setText(String.valueOf(m));
+        eds[2].setText(String.valueOf(d));
     }
 
     private void loadSystemMonth() {

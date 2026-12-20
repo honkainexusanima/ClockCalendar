@@ -143,10 +143,9 @@ public final class TimeU {
     public static int weekOfYear(long ms) {
         Calendar c = newCal();
         c.setTimeInMillis(startOfDay(ms));
-        int doy = c.get(Calendar.DAY_OF_YEAR);
-        int isoDow = ((c.get(Calendar.DAY_OF_WEEK) + 5) % 7) + 1;
-        int week = (doy - isoDow + 10) / 7;
-        return week < 1 ? 1 : week;
+        c.setFirstDayOfWeek(Calendar.MONDAY);
+        c.setMinimalDaysInFirstWeek(4);
+        return c.get(Calendar.WEEK_OF_YEAR);
     }
 
     public static String monthTitle(int year, int month1) {

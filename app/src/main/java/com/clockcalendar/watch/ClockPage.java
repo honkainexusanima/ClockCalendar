@@ -152,7 +152,7 @@ public class ClockPage extends MainActivity.Page {
         taskTile.setLayoutParams(ttlp);
         taskTile.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                host.openCalendar(2);
+                host.openCalendar(5);
             }
         });
         tileRow2.addView(taskTile);

@@ -25,6 +25,7 @@ public class TimerPage extends MainActivity.Page {
     private TextView selectedText;
     private LinearLayout presetRow;
     private TextView startBtn;
+    private android.widget.EditText timerInput;
 
     private TextView elapsedText;
     private TextView lapInfo;
@@ -126,6 +127,45 @@ public class TimerPage extends MainActivity.Page {
         selectedText.setGravity(Gravity.CENTER);
         makeCard.addView(selectedText);
 
+        // 手动输入时间
+        LinearLayout inputRow = Ui.row(host);
+        inputRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams irp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        irp.topMargin = Ui.dp(host, 6);
+        makeCard.addView(inputRow, irp);
+        timerInput = new android.widget.EditText(host);
+        timerInput.setHint(Lang.tr("手输时间，如 1:30 或 90 分"));
+        timerInput.setHintTextColor(Ui.SUB);
+        timerInput.setTextColor(Ui.TEXT);
+        timerInput.setTextSize(10 * Ui.getFontScale(host));
+        timerInput.setSingleLine(true);
+        timerInput.setInputType(android.text.InputType.TYPE_CLASS_DATETIME);
+        timerInput.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        timerInput.setBackground(Ui.stroke(0x00000000, Ui.LINE, 9, host));
+        timerInput.setPadding(Ui.dp(host, 8), Ui.dp(host, 5), Ui.dp(host, 8), Ui.dp(host, 5));
+        timerInput.setLayoutParams(new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        timerInput.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+            @Override public boolean onEditorAction(TextView v, int actionId,
+                                                    android.view.KeyEvent event) {
+                applyTypedTime();
+                return true;
+            }
+        });
+        inputRow.addView(timerInput);
+        TextView inputOk = Ui.chip(host, Lang.tr("确定"));
+        inputOk.setPadding(Ui.dp(host, 8), Ui.dp(host, 5), Ui.dp(host, 8), Ui.dp(host, 5));
+        LinearLayout.LayoutParams iokp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        iokp.leftMargin = Ui.dp(host, 5);
+        inputRow.addView(inputOk, iokp);
+        inputOk.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                applyTypedTime();
+            }
+        });
+
         presetRow = Ui.col(host);
         LinearLayout.LayoutParams prlp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -184,6 +224,41 @@ public class TimerPage extends MainActivity.Page {
         });
 
         return p;
+    }
+
+    /** 解析手输时间：30 = 30 分钟，1:30 = 1 分 30 秒，1:30:00 = 1 小时 30 分。 */
+    private long parseTime(String raw) {
+        if (raw == null) return -1;
+        String s = raw.trim().replace('：', ':').replace(" ", "");
+        if (s.isEmpty()) return -1;
+        String[] parts = s.split(":");
+        try {
+            if (parts.length == 1) {
+                long v = Long.parseLong(parts[0]);
+                return v <= 0 ? -1 : v * 60000L;
+            }
+            long total = 0;
+            for (String p : parts) {
+                if (p.isEmpty()) return -1;
+                long v = Long.parseLong(p);
+                if (v < 0) return -1;
+                total = total * 60 + v;
+            }
+            return total <= 0 ? -1 : total * 1000L;
+        } catch (Throwable e) {
+            return -1;
+        }
+    }
+
+    private void applyTypedTime() {
+        if (timerInput == null) return;
+        long ms = parseTime(timerInput.getText().toString());
+        if (ms <= 0) {
+            Ui.toast(host, Lang.tr("请输入时间，如 1:30 或 90"));
+            return;
+        }
+        selectedMs = ms;
+        refreshSelected();
     }
 
     private TextView adjustChip(String label, final long delta) {

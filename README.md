@@ -79,11 +79,11 @@ app/src/main/java/com/clockcalendar/watch/
 {
   "versionCode": 1,
   "versionName": "1.0.0",
-  "apkUrl": "https://github.com/honkainexusanima/ClockCalendar/releases/download/v1.0.0/ClockCalendar.apk",
-  "apkUrlGithub": "https://github.com/honkainexusanima/ClockCalendar/releases/download/v1.0.0/ClockCalendar.apk",
-  "apkUrlDoubao": "CDN 直链",
+  "apkUrl": "https://aka.doubaocdn.com/s/swsJRBle1M",
+  "apkUrlGithub": "https://github.com/honkainexusanima/ClockCalendar/releases/download/v1.0.0/ClockCalendar-1.0.0.apk",
+  "apkUrlDoubao": "https://aka.doubaocdn.com/s/swsJRBle1M",
   "size": 99328,
-  "sha256": "...",
+  "sha256": "4f2d2672e71af14f5d242cb8f209650d6d16949d37c32f570d34b5b63c05cafa",
   "notes": "首个版本",
   "updated": "2026-12-20"
 }

@@ -90,14 +90,15 @@ public final class UpdateChecker {
     private static Info loadSync() throws Exception {
         String body = null;
         Exception first = null;
+        // raw 直链无频率限制，优先；API 仅在 raw 失败时兜底
         try {
-            body = fetch(API_URL, "application/vnd.github.raw+json", 8000);
+            body = fetch(RAW_URL + "?t=" + System.currentTimeMillis(), "application/json", 8000);
         } catch (Exception e) {
             first = e;
         }
         if (body == null || !body.trim().startsWith("{")) {
             try {
-                body = fetch(RAW_URL + "?t=" + System.currentTimeMillis(), "application/json", 8000);
+                body = fetch(API_URL, "application/vnd.github.raw+json", 8000);
             } catch (Exception e) {
                 throw first != null ? first : e;
             }

@@ -520,7 +520,8 @@ public class CalendarPage extends MainActivity.Page {
             Lunar.Date ld = Lunar.solar2lunar(TimeU.year(day), TimeU.month1(day), TimeU.day(day));
             String hol = Holidays.offDay(day);
             String work = Holidays.workDay(day);
-            String sub = Lang.tr(Lunar.shortLabel(ld));
+            String term = Lunar.term(TimeU.year(day), TimeU.month1(day), TimeU.day(day));
+            String sub = term.isEmpty() ? Lang.tr(Lunar.shortLabel(ld)) : Lang.tr(term);
             if (!hol.isEmpty()) sub = Lang.tr(hol) + " · " + Lang.tr("放假");
             else if (!work.isEmpty()) sub = Lang.tr(work) + " · " + Lang.tr("调休上班");
             TextView lunar = Ui.text(host, sub, 8.5f, hol.isEmpty() ? Ui.SUB : Ui.RED);
@@ -633,8 +634,10 @@ public class CalendarPage extends MainActivity.Page {
                 ? SystemCalendar.range(host, dayStart, dayStart + 86400000L) : new ArrayList<Event>();
         events.addAll(sys);
 
-        agendaTitle.setText(TimeU.dateWeek(host, selected) + (events.isEmpty() ? ""
-                : " · " + Lang.f("%d 个日程", events.size())));
+        String term = Lunar.term(TimeU.year(selected), TimeU.month1(selected), TimeU.day(selected));
+        agendaTitle.setText(TimeU.dateWeek(host, selected)
+                + (term.isEmpty() ? "" : " · " + Lang.tr(term))
+                + (events.isEmpty() ? "" : " · " + Lang.f("%d 个日程", events.size())));
 
         if (events.isEmpty()) {
             TextView empty = Ui.text(host, Lang.tr("这天没有日程，点右上角 + 新建"), 9.5f, Ui.SUB);

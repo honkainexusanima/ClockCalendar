@@ -111,6 +111,17 @@ public class SettingsActivity extends BaseActivity {
             }
         });
 
+        // ---------- 数据 ----------
+        content.addView(Ui.section(this, Lang.tr("数据")));
+        LinearLayout data = Ui.card(this, 0);
+        content.addView(data);
+        addRow(data, Lang.tr("备份与恢复"), Lang.f("%d 个闹钟 · %d 个日程",
+                Alarm.all().size(), Event.all().size()), new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                startActivity(new Intent(SettingsActivity.this, BackupActivity.class));
+            }
+        });
+
         // ---------- 提醒与权限 ----------
         content.addView(Ui.section(this, Lang.tr("提醒与权限")));
         LinearLayout perm = Ui.card(this, 0);

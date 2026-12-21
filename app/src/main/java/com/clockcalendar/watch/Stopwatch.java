@@ -21,12 +21,14 @@ public final class Stopwatch {
         if (running) return;
         startAt = System.currentTimeMillis();
         running = true;
+        save();
     }
 
     public static void stop() {
         if (!running) return;
         accum = elapsed();
         running = false;
+        save();
     }
 
     public static void reset() {
@@ -34,6 +36,24 @@ public final class Stopwatch {
         startAt = 0;
         running = false;
         LAPS.clear();
+        save();
+    }
+
+    /** 退出应用后继续计时：状态写进偏好，重启时按开始时刻恢复。 */
+    private static void save() {
+        Prefs.setLong("sw_accum", accum);
+        Prefs.setLong("sw_start", startAt);
+        Prefs.setBool("sw_run", running);
+    }
+
+    public static void restore() {
+        accum = Prefs.getLong("sw_accum", 0);
+        startAt = Prefs.getLong("sw_start", 0);
+        running = Prefs.getBool("sw_run", false);
+        if (running && (startAt <= 0 || startAt > System.currentTimeMillis())) {
+            running = false;
+            accum = Math.max(0, accum);
+        }
     }
 
     public static void lap() {

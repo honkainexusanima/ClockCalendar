@@ -328,6 +328,8 @@ public class ClockPage extends MainActivity.Page {
         if (lunarText != null) {
             Lunar.Date ld = Lunar.solar2lunar(TimeU.year(now), TimeU.month1(now), TimeU.day(now));
             String gz = Lunar.ganzhi(ld.year).replace(" ", "");
+            String term = Lunar.term(TimeU.year(now), TimeU.month1(now), TimeU.day(now));
+            if (!term.isEmpty()) gz = Lang.tr(term) + " · " + gz;
             if ("en".equals(Lang.code())) {
                 lunarText.setText("Lunar " + Lunar.label(ld));
             } else {

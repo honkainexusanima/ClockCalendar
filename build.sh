@@ -18,13 +18,18 @@ echo "[2/5] aapt2 link"
 echo "[3/5] javac"
 find "$ROOT/app/src/main/java" -name '*.java' > "$OUT/sources.txt"
 find "$OUT/gen" -name '*.java' >> "$OUT/sources.txt"
-if ! javac -source 8 -target 8 -encoding UTF-8 -bootclasspath "$AJ:$BT/core-lambda-stubs.jar" -d "$OUT/classes" @"$OUT/sources.txt" > "$OUT/javac.log" 2>&1; then
+if ! javac -source 8 -target 8 -g:none -encoding UTF-8 -bootclasspath "$AJ:$BT/core-lambda-stubs.jar" -d "$OUT/classes" @"$OUT/sources.txt" > "$OUT/javac.log" 2>&1; then
   cat "$OUT/javac.log"; echo "COMPILE FAILED"; exit 1
 fi
 grep -v "^Note:" "$OUT/javac.log" || true
-echo "[4/5] dex"
+echo "[4/5] dex + shrink (R8)"
 find "$OUT/classes" -name '*.class' > "$OUT/classes.txt"
-"$BT/d8" --release --min-api 19 --lib "$AJ" --output "$OUT/dex" @"$OUT/classes.txt"
+if ! java -cp "$BT/lib/d8.jar" com.android.tools.r8.R8 --release --min-api 19 \
+      --lib "$AJ" --output "$OUT/dex" --pg-conf "$ROOT/proguard-rules.pro" \
+      @"$OUT/classes.txt" > "$OUT/r8.log" 2>&1; then
+  echo "R8 failed, fallback to d8"; tail -20 "$OUT/r8.log"
+  "$BT/d8" --release --min-api 19 --lib "$AJ" --output "$OUT/dex" @"$OUT/classes.txt"
+fi
 echo "[5/5] package"
 cp "$OUT/base.apk" "$OUT/unsigned.apk"
 (cd "$OUT/dex" && zip -q -j "$OUT/unsigned.apk" classes.dex)

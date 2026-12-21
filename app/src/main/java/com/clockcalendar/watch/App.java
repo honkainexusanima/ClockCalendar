@@ -14,6 +14,7 @@ public class App extends Application {
         instance = this;
         Prefs.init(this);
         Lang.init(this);
+        Stopwatch.restore();
         Ui.applyMetrics(this);
         Notify.init(this);
         AlarmScheduler.ensureAll(this);
@@ -32,7 +33,10 @@ public class App extends Application {
         registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
             @Override public void onActivityCreated(Activity a, Bundle b) {}
             @Override public void onActivityStarted(Activity a) {}
-            @Override public void onActivityResumed(Activity a) { FontManager.attach(a); }
+            @Override public void onActivityResumed(Activity a) {
+                FontManager.attach(a);
+                ClockWidget.refresh(a);
+            }
             @Override public void onActivityPaused(Activity a) {}
             @Override public void onActivityStopped(Activity a) {}
             @Override public void onActivitySaveInstanceState(Activity a, Bundle b) {}

@@ -1,0 +1,27 @@
+# 手写无 Gradle 工程的 R8 规则：保留清单里声明的组件与运行时入口，其余允许裁剪/混淆。
+-dontwarn **
+-keepattributes *Annotation*
+-repackageclasses
+
+-keep class com.clockcalendar.watch.App { *; }
+-keep class com.clockcalendar.watch.MainActivity { *; }
+-keep class com.clockcalendar.watch.AlarmEditActivity { *; }
+-keep class com.clockcalendar.watch.EventEditActivity { *; }
+-keep class com.clockcalendar.watch.EventSearchActivity { *; }
+-keep class com.clockcalendar.watch.TaskEditActivity { *; }
+-keep class com.clockcalendar.watch.SettingsActivity { *; }
+-keep class com.clockcalendar.watch.LanguageActivity { *; }
+-keep class com.clockcalendar.watch.FontActivity { *; }
+-keep class com.clockcalendar.watch.BackupActivity { *; }
+-keep class com.clockcalendar.watch.WorldClockActivity { *; }
+-keep class com.clockcalendar.watch.UpdateActivity { *; }
+-keep class com.clockcalendar.watch.NightActivity { *; }
+-keep class com.clockcalendar.watch.RingtoneActivity { *; }
+-keep class com.clockcalendar.watch.RingActivity { *; }
+-keep class com.clockcalendar.watch.AlarmReceiver { *; }
+-keep class com.clockcalendar.watch.BootReceiver { *; }
+-keep class com.clockcalendar.watch.RingService { *; }
+-keep class com.clockcalendar.watch.TimerService { *; }
+-keep class com.clockcalendar.watch.ExtFileProvider { *; }
+-keep class com.clockcalendar.watch.ClockWidget { *; }
+-keep class com.clockcalendar.watch.MonthView { *; }

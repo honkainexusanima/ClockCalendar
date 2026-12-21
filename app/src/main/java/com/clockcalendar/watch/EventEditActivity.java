@@ -546,6 +546,38 @@ public class EventEditActivity extends BaseActivity {
         event.note = noteEdit.getText().toString().trim();
         if (locationEdit != null) event.location = locationEdit.getText().toString().trim();
         if (event.end <= event.start) event.end = event.start + 1800000L;
+        final java.util.List<Event> clash = clashes();
+        if (!clash.isEmpty()) {
+            Event other = clash.get(0);
+            Lang.builder(this)
+                    .setTitle(Lang.tr("时间冲突"))
+                    .setMessage(Lang.f("与「%s」（%s）时间重叠，仍要保存吗？",
+                            other.title, other.timeText()))
+                    .setPositiveButton(Lang.tr("仍然保存"), new android.content.DialogInterface.OnClickListener() {
+                        @Override public void onClick(android.content.DialogInterface d, int w) {
+                            commit();
+                        }
+                    })
+                    .setNegativeButton(Lang.tr("返回修改"), null)
+                    .show();
+            return;
+        }
+        commit();
+    }
+
+    /** 同一天内与其它日程（非全天）时间重叠的项。 */
+    private java.util.List<Event> clashes() {
+        java.util.List<Event> out = new java.util.ArrayList<>();
+        if (event.allDay) return out;
+        long day = TimeU.startOfDay(event.start);
+        for (Event e : Event.onDay(day)) {
+            if (e.id == event.id || e.allDay || e.system) continue;
+            if (e.start < event.end && e.end > event.start) out.add(e);
+        }
+        return out;
+    }
+
+    private void commit() {
         event.save();
         if (event.writeSystem && event.sysId <= 0) {
             Ui.toast(this, Lang.tr("已保存，但系统日历写入失败（请检查日历权限）"));

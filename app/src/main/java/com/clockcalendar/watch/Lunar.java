@@ -175,6 +175,45 @@ public final class Lunar {
         return dayName(d.day);
     }
 
+    /** 24 节气名称，按公历年内顺序（小寒起）。 */
+    private static final String[] TERMS = {
+            "小寒", "大寒", "立春", "雨水", "惊蛰", "春分", "清明", "谷雨",
+            "立夏", "小满", "芒种", "夏至", "小暑", "大暑", "立秋", "处暑",
+            "白露", "秋分", "寒露", "霜降", "立冬", "小雪", "大雪", "冬至"};
+
+    /** 每个节气相对 1900-01-06 02:05 的分钟偏移。 */
+    private static final int[] TERM_MIN = {
+            0, 21208, 42467, 63836, 85337, 107014, 128867, 150921,
+            173149, 195551, 218072, 240693, 263343, 285989, 308563, 331033,
+            353350, 375494, 397447, 419210, 440795, 462224, 483532, 504758};
+
+    /** 指定公历日的节气名，没有则为空。 */
+    public static String term(int y, int m, int d) {
+        if (y < 1900 || y > 2100 || m < 1 || m > 12) return "";
+        for (int i = 0; i < 2; i++) {
+            long minutes = TERM_MIN[(m - 1) * 2 + i];
+            long ms = Math.round(31556925974.7 * (y - 1900) + minutes * 60000.0) + BASE_1900;
+            java.util.Calendar c = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+            c.setTimeInMillis(ms + 8 * 3600000L);
+            if (c.get(java.util.Calendar.YEAR) == y
+                    && c.get(java.util.Calendar.MONTH) + 1 == m
+                    && c.get(java.util.Calendar.DAY_OF_MONTH) == d) {
+                return TERMS[(m - 1) * 2 + i];
+            }
+        }
+        return "";
+    }
+
+    /** 1900-01-06 02:05（东八区）的 UTC 毫秒。 */
+    private static final long BASE_1900 = base1900();
+
+    private static long base1900() {
+        java.util.Calendar c = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+        c.clear();
+        c.set(1900, 0, 5, 18, 5, 0);
+        return c.getTimeInMillis();
+    }
+
     /** 干支年 + 生肖，如「丙午 马」。 */
     public static String ganzhi(int lunarYear) {
         int idx = (lunarYear - 4) % 60;

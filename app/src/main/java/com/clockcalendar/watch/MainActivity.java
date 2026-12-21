@@ -123,6 +123,11 @@ public class MainActivity extends BaseActivity {
         builtSig = uiSignature();
         int start = getIntent().getIntExtra("page", 0);
         switchTo(Math.max(0, Math.min(pages.size() - 1, start)));
+        int calMode = getIntent().getIntExtra("calendar_mode", -1);
+        if (calMode >= 0 && pages.size() > 1 && pages.get(1) instanceof CalendarPage) {
+            ((CalendarPage) pages.get(1)).showMode(calMode);
+            switchTo(1);
+        }
 
         if (android.os.Build.VERSION.SDK_INT >= 33 && !notificationsOk()) {
             ask(new String[]{"android.permission.POST_NOTIFICATIONS"}, 11);

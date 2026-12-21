@@ -25,3 +25,7 @@
 -keep class com.clockcalendar.watch.ExtFileProvider { *; }
 -keep class com.clockcalendar.watch.ClockWidget { *; }
 -keep class com.clockcalendar.watch.MonthView { *; }
+-keep class com.clockcalendar.watch.WidgetsActivity { *; }
+-keep class com.clockcalendar.watch.MonthWidget { *; }
+-keep class com.clockcalendar.watch.AgendaWidget { *; }
+-keep class com.clockcalendar.watch.Widgets { *; }

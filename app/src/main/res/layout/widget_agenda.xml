@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#0A0E13"
+    android:padding="8dp">
+
+    <TextView
+        android:id="@+id/widget_agenda_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="#E8EEF6"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:maxLines="1"
+        android:text="12月21日 周一" />
+
+    <TextView
+        android:id="@+id/widget_agenda_sub"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="#4EA1FF"
+        android:textSize="9sp"
+        android:maxLines="1"
+        android:text="" />
+
+    <TextView
+        android:id="@+id/widget_agenda_1"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:textColor="#E8EEF6"
+        android:textSize="9.5sp"
+        android:maxLines="1"
+        android:text="" />
+
+    <TextView
+        android:id="@+id/widget_agenda_2"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="#E8EEF6"
+        android:textSize="9.5sp"
+        android:maxLines="1"
+        android:text="" />
+
+    <TextView
+        android:id="@+id/widget_agenda_3"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="#E8EEF6"
+        android:textSize="9.5sp"
+        android:maxLines="1"
+        android:text="" />
+
+    <TextView
+        android:id="@+id/widget_agenda_4"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="#8D9AAA"
+        android:textSize="8.5sp"
+        android:maxLines="1"
+        android:text="" />
+</LinearLayout>

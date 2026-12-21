@@ -35,7 +35,7 @@ public class App extends Application {
             @Override public void onActivityStarted(Activity a) {}
             @Override public void onActivityResumed(Activity a) {
                 FontManager.attach(a);
-                ClockWidget.refresh(a);
+                Widgets.refreshAll(a);
             }
             @Override public void onActivityPaused(Activity a) {}
             @Override public void onActivityStopped(Activity a) {}

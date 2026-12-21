@@ -25,15 +25,15 @@ final class LanguageCatalog {
     }
 
     static final Item[] ITEMS = new Item[]{
-            new Item("zh-TW", "繁體中文", "1.4.0/zh-TW.json", 16570L,
-                    "7c6ef0944f60ef701afcdd887f9f305c3ddbae7917fa41369654ed7ac608b51c",
-                    "https://aka.doubaocdn.com/s/ZO2LgX3EVV"),
-            new Item("en", "English", "1.4.0/en.json", 18246L,
-                    "7d636f92dac1359b7eaf8cdc92dee6667e6b6f0d1279ee2749d7f9a2ecd5e7ee",
-                    "https://aka.doubaocdn.com/s/0Ux6zb6C2i"),
-            new Item("ja", "日本語", "1.4.0/ja.json", 20471L,
-                    "74c71be9b2b777c7368138603891224b3e84a9e6517b657d8ac6feda8ca23b7f",
-                    "https://aka.doubaocdn.com/s/vOYkxtmnGz")
+            new Item("zh-TW", "繁體中文", "1.6.0/zh-TW.json", 16456L,
+                    "de6f35382ab0cd43ed15471d6a16dad3f7c1464af32057e937d48e0fcc7d5e3f",
+                    "https://aka.doubaocdn.com/s/tz2IoHC2WD"),
+            new Item("en", "English", "1.6.0/en.json", 17738L,
+                    "f2385efd16ecd37856f2e50e75e36096b1ac9ba6f434485c706f08f6b9410601",
+                    "https://aka.doubaocdn.com/s/LHJzgoFh0V"),
+            new Item("ja", "日本語", "1.6.0/ja.json", 20400L,
+                    "28faf262cfdfa341b35aff0c654677a3ddfd1547b3d9e1556af4929a92e563e7",
+                    "https://aka.doubaocdn.com/s/xMtKYv9jvX")
     };
 
     static Item byCode(String code) {

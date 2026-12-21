@@ -70,6 +70,12 @@ public class SettingsActivity extends BaseActivity {
                 chooseFontScale();
             }
         });
+        addRow(look, Lang.tr("桌面组件"), Lang.tr("时钟 / 月历 / 日程"),
+                new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        startActivity(new Intent(SettingsActivity.this, WidgetsActivity.class));
+                    }
+                });
         TextView sample = Ui.text(this, "时钟日历 12:30 Alarm 闹钟 カレンダー", 10, Ui.SUB);
         sample.setPadding(dp(11), dp(6), dp(11), dp(9));
         look.addView(sample);
